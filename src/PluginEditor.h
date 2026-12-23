@@ -75,8 +75,8 @@ private:
     void draw(juce::Rectangle<int>);
     void blow(float dt, float breath);
     static void fingers(int inst, int note, bool closed[14]);
-    /* a round of the mixer: one instrument of the group close up, its keys follow the fingers here too */
-    struct Hole { pics::Rgb s[3]; juce::Image im; float cx = 0, cy = 0, zoom = 1, key[14] {}, light = -1; }; Hole hole[pkp::NMIX]; void look(int f); void mixPaint(juce::Graphics &); void tabPaint(juce::Graphics &);
+    juce::Image hero[pkp::NMIX]; float heroLight[pkp::NMIX] { -1, -1, -1 };      /* the mixer's portraits, one instrument of each group */
+    void mixPaint(juce::Graphics &); void tabPaint(juce::Graphics &);
     bool mix = false, tabOver = false, tabThere = false; juce::Image deck;
     Panel &panel; Row row[ROWS]; pics::Rgb state[3]; std::vector<uint8_t> a, b, w; juce::Image out, seedPic[12], seedShade[12]; std::vector<Seed> seeds; float slow = 1.0f / 60;
     struct Tile { juce::Rectangle<int> r; juce::Image im; }; std::vector<Tile> tiles;      /* `out` in pieces, so only what changed goes to the graphics card */ float due = 0; int hover = -1; bool first = true; juce::Random rnd { 7 };

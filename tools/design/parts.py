@@ -13,3 +13,4 @@ for k in range(3):
     c=np.asarray(Image.open(f'{src}/cap{k}.png').convert('RGBA')).astype(float); h,w=c.shape[:2]; r=np.hypot(np.arange(w)[None]-w/2+.5,np.arange(h)[:,None]-h/2+.5)/(w/2); al=c[...,3]; al=np.where(al>=235,al,np.clip((al-5)*1.02,0,255)*np.clip((.99-r)/.22,0,1))
     c[...,3]=al; c[...,:3]*=(al>8)[...,None]; s.paste(Image.fromarray(c.astype('uint8'),'RGBA'),(k*260,0))
 s.save(f'{out}/caps.png')
+for n in ('deep','alto','solo'): Image.open(f'{src}/hero_{n}.png').convert('RGB').save(f'{out}/hero_{n}.jpg',quality=92,subsampling=0)      # winds.py ... hero

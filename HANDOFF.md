@@ -34,7 +34,7 @@
 
 ## New after 1.3 (branch `feature/tape-mixer`, built on `fix/seeds-slow`: 64-124 ms a picture before, 5-13 ms now, measured on Windows)
 - TAPE (`dsp/tape.h`, from HEILIGS BLECHLE): .4 in INIT, ENSEMBLE, BASSOON; 0 in DEEP CHOIR (its sound never changes) and in projects from before.
-- MIXER of the ENSEMBLE: `Case::mixer`, `Hole` (three close-ups with moving keys), `Fader`; gains per group in `render()`. Pictures: `front.py mixer|cap`, `parts.py`.
+- MIXER of the ENSEMBLE: `Case::mixer`, three rendered portraits (`winds.py hero`; cut-outs of the case were rejected as pixelated), `Fader`; gains per group in `render()`. Pictures: `front.py mixer|cap`, `parts.py`.
 - Words come from the homepage branch `pustekuchen-tape` (merge it with the release).
 
 ## Open

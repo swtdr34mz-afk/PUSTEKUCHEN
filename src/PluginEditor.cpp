@@ -168,25 +168,8 @@ Case::Case(Panel &p) : panel(p) { setOpaque(true); for (int i = 0; i < NMIX; i++
 void Case::mixer(bool open)
 {
     if (open == mix) return; mix = open; for (auto *f : faders) f->setVisible(open); hover = -1;
-    if (open && hole[0].s[0].p.empty()) {      /* cut out of the pictures at their full size, once */
-        static constexpr float AT[NMIX][3] = { { 612, 298, 1.12f }, { 752, 87, 2.0f }, { 745, 33, 2.4f } }; pics::each(3, [&](int k) { const auto a = pics::unpack(pics::load("winds" + juce::String(k) + "_jpg"));
-            for (int f = 0; f < NMIX; f++) { auto &h = hole[f]; h.cx = AT[f][0]; h.cy = AT[f][1]; h.zoom = AT[f][2]; const float u = (float)a.w / 1400; const int w0 = juce::roundToInt(380 / AT[f][2] * u), h0 = juce::roundToInt(140 / AT[f][2] * u), x0 = juce::jlimit(0, a.w - w0, juce::roundToInt(AT[f][0] * u) - w0 / 2), y0 = juce::jlimit(0, a.h - h0, juce::roundToInt(AT[f][1] * u) - h0 / 2);
-                auto &t = h.s[k]; t.w = w0; t.h = h0; t.p.resize((size_t)(w0 * h0 * 3)); for (int y = 0; y < h0; y++) std::copy_n(&a.p[(size_t)(((y0 + y) * a.w + x0) * 3)], w0 * 3, &t.p[(size_t)(y * w0 * 3)]); } }); }
-    for (auto &h : hole) h.light = -1;
-    if (open) for (int f = 0; f < NMIX; f++) look(f);
+    if (open && !hero[0].isValid()) { const char *n[NMIX] = { "hero_deep_jpg", "hero_alto_jpg", "hero_solo_jpg" }; for (int f = 0; f < NMIX; f++) hero[f] = pics::finished(pics::load(n[f])); }
     repaint();
-}
-/* one round window: the three states of the keys mixed column by column, as in draw() */
-void Case::look(int f)
-{
-    auto &h = hole[f]; if (h.s[0].p.empty()) return; const auto &r = row[rowOf(f)]; const auto &t = KEYROW[rowOf(f)]; bool same = std::abs(h.light - r.light) < 0.004f; for (int j = 0; j < t.n; j++) { same &= h.key[j] == r.key[j]; h.key[j] = r.key[j]; } if (same) return;
-    h.light = r.light; const int w0 = h.s[0].w, h0 = h.s[0].h; juce::Image im(juce::Image::RGB, w0, h0, false, juce::SoftwareImageType()); const int L = juce::roundToInt(256 * juce::jmax(0.0f, r.light));
-    { juce::Image::BitmapData o(im, juce::Image::BitmapData::writeOnly); for (int x = 0; x < w0; x++) {
-        const float px = h.cx + ((float)x + 0.5f - (float)w0 / 2) / (float)w0 * 380 / h.zoom; int j = 0; while (j + 1 < t.n && px > 0.5f * (t.x[j] + t.x[j + 1])) j++;
-        float k = r.key[j]; if (j > 0) { const float d = (px - 0.5f * (t.x[j - 1] + t.x[j])) / 3; if (d < 1) k = r.key[j - 1] + (k - r.key[j - 1]) * (0.5f + 0.5f * d); } if (j + 1 < t.n) { const float d = (0.5f * (t.x[j] + t.x[j + 1]) - px) / 3; if (d < 1) k += (r.key[j + 1] - k) * (0.5f - 0.5f * d); }
-        const int a0 = juce::roundToInt(256 * juce::jmax(0.0f, 1 - 2 * k)), a2 = juce::roundToInt(256 * juce::jmax(0.0f, 2 * k - 1)), a1 = 256 - a0 - a2;
-        for (int y = 0; y < h0; y++) { const size_t at = (size_t)((y * w0 + x) * 3); auto one = [&](int c) { return (uint8_t)juce::jmin(255, ((h.s[0].p[at + (size_t)c] * a0 + h.s[1].p[at + (size_t)c] * a1 + h.s[2].p[at + (size_t)c] * a2) >> 8) * L >> 8); }; auto *d = (juce::PixelRGB *)o.getPixelPointer(x, y); d->setARGB(255, one(0), one(1), one(2)); } } }
-    h.im = pics::finished(im); if (mix) repaint(juce::Rectangle<int>(384, 144).withCentre({ Fader::x(f), 110 }));
 }
 void Case::tabPaint(juce::Graphics &g)      /* the way into the mixer and back */
 {
@@ -197,8 +180,8 @@ void Case::mixPaint(juce::Graphics &g)
 {
     g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1.0f); g.drawImage(deck, getLocalBounds().toFloat()); const auto clip = g.getClipBounds().toFloat();
     for (int f = 0; f < NMIX; f++) {
-        const auto r = juce::Rectangle<float>(382, 142).withCentre({ (float)Fader::x(f), 110 }); if (!clip.intersects(r) || !hole[f].im.isValid()) continue;
-        juce::Graphics::ScopedSaveState s(g); juce::Path in; in.addRoundedRectangle(r, 11); g.reduceClipRegion(in); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.drawImage(hole[f].im, r);
+        const auto r = juce::Rectangle<float>(382, 142).withCentre({ (float)Fader::x(f), 110 }); if (!clip.intersects(r) || !hero[f].isValid()) continue;
+        juce::Graphics::ScopedSaveState s(g); juce::Path in; in.addRoundedRectangle(r, 11); g.reduceClipRegion(in); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.drawImage(hero[f], r, juce::RectanglePlacement::fillDestination); g.setColour(juce::Colours::black.withAlpha(0.34f * (1 - juce::jmax(0.0f, heroLight[f])))); g.fillRect(r);      /* brighter as it is blown */
         for (int i = 0; i < 7; i++) { g.setColour(juce::Colours::black.withAlpha(0.42f - 0.06f * (float)i)); g.drawRoundedRectangle(r.reduced((float)i * 1.6f), 11, 1.8f); } }      /* the frame's shadow */
     tabPaint(g);
 }
@@ -245,7 +228,7 @@ void Case::step(float dt)
         if (wide) { r.dlight = r.light; dirty.add({ r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0 }); }
         else if (keys) dirty.add(juce::Rectangle<int>::leftTopRightBottom(juce::jmax(r.x0, xa), r.y0, juce::jmin(r.x1, xb), r.y1));
     }
-    if (mix) for (int f = 0; f < NMIX; f++) { look(f); faders[f]->tick(dt); }
+    if (mix) for (int f = 0; f < NMIX; f++) { const float to = juce::jmin(1.0f, 1.3f * panel.proc.breathOf(rowOf(f))); float &l = heroLight[f]; const float was = l; l = l < 0 ? to : l + (to - l) * juce::jmin(1.0f, dt * (to > l ? 14.0f : 4.0f)); if (std::abs(l - to) < 0.004f) l = to; if (l != was) repaint(juce::Rectangle<int>(384, 144).withCentre({ Fader::x(f), 110 })); faders[f]->tick(dt); }
     first = false; dirty.consolidate();
     for (auto &q : dirty) if (!q.isEmpty()) { draw(q); const float s = (float)getWidth() / (float)wd; repaint((q.toFloat() * s).getSmallestIntegerContainer().expanded(1)); }
     juce::ignoreUnused(h); if (!mix && (!seeds.empty() || all > 0.02f)) blow(dt, juce::jmin(1.0f, all));
