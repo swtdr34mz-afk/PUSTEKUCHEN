@@ -30,6 +30,17 @@ private:
     void wear(int size);
     Panel &panel; float start = 0; bool open = false; const float shade; juce::Image made; int madeFor = 0;
 };
+class Fader : public Control        /* one of the ENSEMBLE's: the cap, its scale, a meter beside it */
+{
+public:
+    Fader(Panel &p, int which);
+    void paint(juce::Graphics &) override;
+    bool hitTest(int, int) override;
+    void tick(float dt);
+    static constexpr int TOP = 246, BOTTOM = 472; static int x(int which) { return which == 0 ? 233 : which == 1 ? 700 : 1167; }
+private:
+    float at() const; const int which; Panel &panel; float meter = 0, meterShown = -1;
+};
 class Pearl : public juce::Component        /* a button of mother of pearl, lit from within */
 {
 public:
@@ -44,7 +55,10 @@ private:
 class Case : public juce::Component         /* the window: instruments, keys, light, flying seeds */
 {
 public:
-    explicit Case(Panel &p) : panel(p) { setOpaque(true); }
+    explicit Case(Panel &);
+    void mixer(bool open); bool mixing() const { return mix; }      /* the ENSEMBLE's mixer in place of the open case */
+    static juce::Rectangle<int> tab() { return { 654, 543, 92, 24 }; }
+    juce::OwnedArray<Fader> faders;
     void paint(juce::Graphics &) override;
     void mouseMove(const juce::MouseEvent &) override;
     void mouseExit(const juce::MouseEvent &) override;
@@ -61,6 +75,9 @@ private:
     void draw(juce::Rectangle<int>);
     void blow(float dt, float breath);
     static void fingers(int inst, int note, bool closed[14]);
+    /* a round of the mixer: one instrument of the group close up, its keys follow the fingers here too */
+    struct Hole { pics::Rgb s[3]; juce::Image im; float cx = 0, cy = 0, zoom = 1, key[14] {}, light = -1; }; Hole hole[pkp::NMIX]; void look(int f); void mixPaint(juce::Graphics &); void tabPaint(juce::Graphics &);
+    bool mix = false, tabOver = false, tabThere = false; juce::Image deck;
     Panel &panel; Row row[ROWS]; pics::Rgb state[3]; std::vector<uint8_t> a, b, w; juce::Image out, seedPic[12], seedShade[12]; std::vector<Seed> seeds; float slow = 1.0f / 60;
     struct Tile { juce::Rectangle<int> r; juce::Image im; }; std::vector<Tile> tiles;      /* `out` in pieces, so only what changed goes to the graphics card */ float due = 0; int hover = -1; bool first = true; juce::Random rnd { 7 };
 };
@@ -92,7 +109,7 @@ public:
     swtd::KofiButton kofi; Help help { "pustekuchen" };
     struct Look { juce::Image back; std::vector<juce::Image> knob; int knobSize = 0; double px = 0; };      /* the front, made for one size */
     const Look &look() const { return zoomed && closer.px > 0 ? closer : plain; }
-    juce::Image tag; juce::Typeface::Ptr face;
+    juce::Image tag, caps; void repaintDisplay(int p); juce::Typeface::Ptr face;
 private:
     static void make(Look &, double s);
     Look plain, closer; bool zoomed = false;

@@ -13,7 +13,7 @@ using namespace pk_ui; using namespace pkp; using juce::Colour;
 namespace {
 const Colour AMBER(0xffffcf5c), INK(0xffffe09a);      /* one light for everything that shines: dandelion yellow */
 constexpr int YK = 818, FRAMES = 96, KNOB = 140;
-constexpr int rowK[10] = { SLIDE, AIR, LIFE, INHALE, VIB, RATE, WARM, ROOM, SIZE, VOL };
+constexpr int rowK[11] = { SLIDE, AIR, LIFE, INHALE, VIB, RATE, WARM, ROOM, SIZE, TAPE, VOL };
 int col(int i) { return juce::roundToInt(50 + 1400.0 / 12 * (i + 0.5)); }
 const juce::Rectangle<int> WINDOW(50, 44, 1400, 576), DISPLAY(1139, 645, 302, 32), PREV(1139, 645, 34, 32), NEXT(1407, 645, 34, 32), SAVE(1357, 645, 50, 32), NAME(1173, 645, 184, 32);
 /* a square picture made for the screen's pixels, put exactly on them (while the window is being resized it only stretches) */
@@ -100,7 +100,7 @@ void Pearl::paint(juce::Graphics &g)
         const float t = r.nextFloat() * 6.28f; juce::Path rim; rim.addCentredArc(c.x, c.y, 13, 13, 0, t, t + 1.2f + 1.5f * r.nextFloat(), true); g.setColour(Colour(0xff1d1812).withAlpha(0.20f + 0.15f * r.nextFloat())); g.strokePath(rim, juce::PathStrokeType(1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
     if (k > 0) {
-        juce::ColourGradient halo(AMBER.withAlpha(0.40f * k), c.x, c.y, AMBER.withAlpha(0.0f), c.x + 27, c.y, true); halo.addColour(0.50, AMBER.withAlpha(0.30f * k)); halo.addColour(0.74, AMBER.withAlpha(0.08f * k)); disc(27, halo);
+        const float rim = param == INST ? 27.0f : 21.6f; juce::ColourGradient halo(AMBER.withAlpha(0.40f * k), c.x, c.y, AMBER.withAlpha(0.0f), c.x + rim, c.y, true); halo.addColour(0.50, AMBER.withAlpha(0.30f * k)); halo.addColour(0.74, AMBER.withAlpha(0.08f * k)); disc(rim, halo);
         juce::ColourGradient in(Colour(0xfffff6da).withAlpha(0.96f * k), c.x, c.y, Colour(0xffe79a24).withAlpha(0.80f * k), c.x + 14.4f, c.y, true); in.addColour(0.45, Colour(0xffffe08a).withAlpha(0.92f * k)); disc(14.4f, in); }
     if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(2), 6, 2); }
 }
@@ -140,6 +140,7 @@ void Case::fingers(int inst, int note, bool c[14])
 }
 void Case::fit(int wd, int h)
 {
+    deck = pics::finished(pics::image(pics::sized("mixer_jpg", wd, h)));
     pics::Rgb m[3]; pics::each(6, [&](int i) { if (i < 3) state[i] = pics::sized("winds" + juce::String(i) + "_jpg", wd, h); else m[i - 3] = pics::sized("who" + juce::String(i - 3) + "_png", wd, h); });
     const size_t n = (size_t)(wd * h); a.assign(n, 0); b.assign(n, 0); w.assign(n, 255); for (auto &r : row) { r.x0 = wd; r.y0 = h; r.x1 = r.y1 = 0; }
     for (int y = 0; y < h; y++) for (int x = 0; x < wd; x++) {      /* the two that share a pixel, and how */
@@ -163,9 +164,50 @@ int Case::who(juce::Point<int> p) const
     if (!out.isValid() || !getLocalBounds().contains(p)) return -1;
     const int x = p.x * out.getWidth() / getWidth(), y = p.y * out.getHeight() / getHeight(); const int i = a[(size_t)(y * out.getWidth() + x)]; return i < 8 ? i : -1;
 }
-void Case::mouseMove(const juce::MouseEvent &e) { const int h = who(e.getPosition()); if (h != hover) { hover = h; setMouseCursor(h >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); if (h >= 0) panel.say(instName(h), 900); } }
-void Case::mouseExit(const juce::MouseEvent &) { hover = -1; }
-void Case::mouseDown(const juce::MouseEvent &e) { if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(INST)); return; } if (const int i = who(e.getPosition()); i >= 0) panel.choose(i); }
+Case::Case(Panel &p) : panel(p) { setOpaque(true); for (int i = 0; i < NMIX; i++) { auto *f = faders.add(new Fader(p, i)); f->setBounds(Fader::x(i) - 48, 190, 154, 340); addChildComponent(f); } }
+void Case::mixer(bool open)
+{
+    if (open == mix) return; mix = open; for (auto *f : faders) f->setVisible(open); hover = -1;
+    if (open && hole[0].s[0].p.empty()) {      /* cut out of the pictures at their full size, once */
+        static constexpr float AT[NMIX][3] = { { 612, 298, 1.12f }, { 752, 87, 2.0f }, { 745, 33, 2.4f } }; pics::each(3, [&](int k) { const auto a = pics::unpack(pics::load("winds" + juce::String(k) + "_jpg"));
+            for (int f = 0; f < NMIX; f++) { auto &h = hole[f]; h.cx = AT[f][0]; h.cy = AT[f][1]; h.zoom = AT[f][2]; const float u = (float)a.w / 1400; const int w0 = juce::roundToInt(380 / AT[f][2] * u), h0 = juce::roundToInt(140 / AT[f][2] * u), x0 = juce::jlimit(0, a.w - w0, juce::roundToInt(AT[f][0] * u) - w0 / 2), y0 = juce::jlimit(0, a.h - h0, juce::roundToInt(AT[f][1] * u) - h0 / 2);
+                auto &t = h.s[k]; t.w = w0; t.h = h0; t.p.resize((size_t)(w0 * h0 * 3)); for (int y = 0; y < h0; y++) std::copy_n(&a.p[(size_t)(((y0 + y) * a.w + x0) * 3)], w0 * 3, &t.p[(size_t)(y * w0 * 3)]); } }); }
+    for (auto &h : hole) h.light = -1;
+    if (open) for (int f = 0; f < NMIX; f++) look(f);
+    repaint();
+}
+/* one round window: the three states of the keys mixed column by column, as in draw() */
+void Case::look(int f)
+{
+    auto &h = hole[f]; if (h.s[0].p.empty()) return; const auto &r = row[rowOf(f)]; const auto &t = KEYROW[rowOf(f)]; bool same = std::abs(h.light - r.light) < 0.004f; for (int j = 0; j < t.n; j++) { same &= h.key[j] == r.key[j]; h.key[j] = r.key[j]; } if (same) return;
+    h.light = r.light; const int w0 = h.s[0].w, h0 = h.s[0].h; juce::Image im(juce::Image::RGB, w0, h0, false, juce::SoftwareImageType()); const int L = juce::roundToInt(256 * juce::jmax(0.0f, r.light));
+    { juce::Image::BitmapData o(im, juce::Image::BitmapData::writeOnly); for (int x = 0; x < w0; x++) {
+        const float px = h.cx + ((float)x + 0.5f - (float)w0 / 2) / (float)w0 * 380 / h.zoom; int j = 0; while (j + 1 < t.n && px > 0.5f * (t.x[j] + t.x[j + 1])) j++;
+        float k = r.key[j]; if (j > 0) { const float d = (px - 0.5f * (t.x[j - 1] + t.x[j])) / 3; if (d < 1) k = r.key[j - 1] + (k - r.key[j - 1]) * (0.5f + 0.5f * d); } if (j + 1 < t.n) { const float d = (0.5f * (t.x[j] + t.x[j + 1]) - px) / 3; if (d < 1) k += (r.key[j + 1] - k) * (0.5f - 0.5f * d); }
+        const int a0 = juce::roundToInt(256 * juce::jmax(0.0f, 1 - 2 * k)), a2 = juce::roundToInt(256 * juce::jmax(0.0f, 2 * k - 1)), a1 = 256 - a0 - a2;
+        for (int y = 0; y < h0; y++) { const size_t at = (size_t)((y * w0 + x) * 3); auto one = [&](int c) { return (uint8_t)juce::jmin(255, ((h.s[0].p[at + (size_t)c] * a0 + h.s[1].p[at + (size_t)c] * a1 + h.s[2].p[at + (size_t)c] * a2) >> 8) * L >> 8); }; auto *d = (juce::PixelRGB *)o.getPixelPointer(x, y); d->setARGB(255, one(0), one(1), one(2)); } } }
+    h.im = pics::finished(im); if (mix) repaint(juce::Rectangle<int>(384, 144).withCentre({ Fader::x(f), 110 }));
+}
+void Case::tabPaint(juce::Graphics &g)      /* the way into the mixer and back */
+{
+    if (!tabThere) return; const auto t = tab().toFloat(); g.setColour(Colour(0xff0b0f0e).withAlpha(0.88f)); g.fillRoundedRectangle(t, 5); g.setColour(AMBER.withAlpha(tabOver ? 1.0f : 0.75f)); g.drawRoundedRectangle(t.reduced(0.6f), 4.6f, 1.1f);
+    g.setColour(INK); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(16).withExtraKerningFactor(0.12f)); g.drawText(mix ? "CASE" : "MIXER", t, juce::Justification::centred, false);
+}
+void Case::mixPaint(juce::Graphics &g)
+{
+    g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1.0f); g.drawImage(deck, getLocalBounds().toFloat()); const auto clip = g.getClipBounds().toFloat();
+    for (int f = 0; f < NMIX; f++) {
+        const auto r = juce::Rectangle<float>(382, 142).withCentre({ (float)Fader::x(f), 110 }); if (!clip.intersects(r) || !hole[f].im.isValid()) continue;
+        juce::Graphics::ScopedSaveState s(g); juce::Path in; in.addRoundedRectangle(r, 11); g.reduceClipRegion(in); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.drawImage(hole[f].im, r);
+        for (int i = 0; i < 7; i++) { g.setColour(juce::Colours::black.withAlpha(0.42f - 0.06f * (float)i)); g.drawRoundedRectangle(r.reduced((float)i * 1.6f), 11, 1.8f); } }      /* the frame's shadow */
+    tabPaint(g);
+}
+void Case::mouseMove(const juce::MouseEvent &e)
+{
+    const bool t = tabThere && tab().contains(e.getPosition()); if (t != tabOver) { tabOver = t; repaint(tab().expanded(4)); } if (t || mix) { hover = -1; setMouseCursor(t ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); return; }
+    const int h = who(e.getPosition()); if (h != hover) { hover = h; setMouseCursor(h >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); if (h >= 0) panel.say(instName(h), 900); } }
+void Case::mouseExit(const juce::MouseEvent &) { hover = -1; if (tabOver) { tabOver = false; repaint(tab().expanded(4)); } }
+void Case::mouseDown(const juce::MouseEvent &e) { if (tabThere && tab().contains(e.getPosition())) { mixer(!mix); return; } if (mix) return; if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(INST)); return; } if (const int i = who(e.getPosition()); i >= 0) panel.choose(i); }
 void Case::blow(float dt, float breath)
 {
     const float u = 1.0f; juce::Rectangle<int> dirty; auto box = [&](const Seed &s) { return juce::Rectangle<float>(120, 120).withCentre({ s.x + 3, s.y + 4 }).expanded(6); };
@@ -188,6 +230,7 @@ void Case::blow(float dt, float breath)
 void Case::step(float dt)
 {
     if (!out.isValid()) return;
+    if (const bool t = juce::roundToInt(panel.proc.value(INST)) == ENSEMBLE; t != tabThere) { tabThere = t; if (!t) mixer(false); repaint(tab().expanded(4)); }
     const int inst = juce::roundToInt(panel.proc.value(INST)); float all = 0; juce::RectangleList<int> dirty; const int wd = out.getWidth(), h = out.getHeight();
     for (int i = 0; i < ROWS; i++) {
         auto &r = row[i]; const float br = i < 8 ? panel.proc.breathOf(i) : 0; all = juce::jmax(all, br);
@@ -202,9 +245,10 @@ void Case::step(float dt)
         if (wide) { r.dlight = r.light; dirty.add({ r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0 }); }
         else if (keys) dirty.add(juce::Rectangle<int>::leftTopRightBottom(juce::jmax(r.x0, xa), r.y0, juce::jmin(r.x1, xb), r.y1));
     }
+    if (mix) for (int f = 0; f < NMIX; f++) { look(f); faders[f]->tick(dt); }
     first = false; dirty.consolidate();
     for (auto &q : dirty) if (!q.isEmpty()) { draw(q); const float s = (float)getWidth() / (float)wd; repaint((q.toFloat() * s).getSmallestIntegerContainer().expanded(1)); }
-    juce::ignoreUnused(h); if (!seeds.empty() || all > 0.02f) blow(dt, juce::jmin(1.0f, all));
+    juce::ignoreUnused(h); if (!mix && (!seeds.empty() || all > 0.02f)) blow(dt, juce::jmin(1.0f, all));
 }
 void Case::draw(juce::Rectangle<int> q)
 {
@@ -228,17 +272,36 @@ void Case::draw(juce::Rectangle<int> q)
 void Case::paint(juce::Graphics &g)
 {
     if (!out.isValid()) { g.fillAll(Colour(0xff06211f)); return; }
+    if (mix) { mixPaint(g); return; }
     g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1.0f);
     auto to = juce::AffineTransform::scale((float)getWidth() / (float)out.getWidth(), (float)getHeight() / (float)out.getHeight());
     for (auto &t : tiles) if (g.clipRegionIntersects(t.r.toFloat().transformedBy(to).getSmallestIntegerContainer().expanded(1))) {
         if (!t.im.isValid()) t.im = pics::finished(out.getClippedImage(t.r));
         g.drawImageTransformed(t.im, juce::AffineTransform::translation((float)t.r.getX(), (float)t.r.getY()).followedBy(to)); }
-    if (seeds.empty() || !seedPic[0].isValid()) return;
+    if (seeds.empty() || !seedPic[0].isValid()) { tabPaint(g); return; }
     juce::Graphics::ScopedSaveState keep(g); g.reduceClipRegion(getLocalBounds().reduced(3));
     for (auto &s : seeds) {
         const float k = juce::jmin(1.0f, s.t * 4) * juce::jmin(1.0f, (s.life - s.t) * 0.8f), z = 0.64f * s.size; if (k <= 0) continue;
         const auto t = juce::AffineTransform::translation(-80, -80).rotated(s.turn).scaled(z);
         g.setOpacity(k); g.drawImageTransformed(seedShade[s.pic], t.translated(s.x + 7, s.y + 9)); g.drawImageTransformed(seedPic[s.pic], t.translated(s.x, s.y)); }
+    tabPaint(g);
+}
+
+Fader::Fader(Panel &p, int w) : Control(p, MIXDEEP + w), which(w), panel(p) {}
+float Fader::at() const { return (float)BOTTOM - panel.proc.param(param)->getValue() * (BOTTOM - TOP) - (float)getY(); }
+bool Fader::hitTest(int x, int y) { return std::abs(x - 48) < 26 && std::abs((float)y - at()) < 37; }
+void Fader::tick(float dt)
+{
+    const float in = juce::jlimit(0.0f, 1.0f, (juce::Decibels::gainToDecibels(panel.proc.level(which), -60.0f) + 40) / 38); meter = in > meter ? in : juce::jmax(in, meter - dt * 0.9f); const float v = panel.proc.param(param)->getValue();
+    if (std::abs(v - drawn) > 1e-5f) { drawn = v; repaint(); panel.repaintDisplay(param); } if (std::abs(meter - meterShown) > 0.012f || (meter == 0 && meterShown != 0)) { meterShown = meter; repaint(134, TOP - getY() - 6, 20, BOTTOM - TOP + 16); }
+    if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint();
+}
+void Fader::paint(juce::Graphics &g)
+{
+    const int n = 20; const float top = (float)(TOP - getY()), h = (float)(BOTTOM - TOP) / n;      /* the meter: twenty small lamps behind the metal, lit from below */
+    for (int i = 0; i < n; i++) { const float on = juce::jlimit(0.0f, 1.0f, meterShown * n - (float)i); const juce::Rectangle<float> r(140, top + (float)(n - 1 - i) * h + 2.2f, 8, h - 4.4f); g.setColour(Colour(0xff050505)); g.fillRoundedRectangle(r.expanded(1), 2); g.setColour(Colour(0xff332a14)); g.fillRoundedRectangle(r, 1.6f); if (on > 0) { g.setColour(Colour(0xffffb52c).withAlpha(0.20f * on)); g.fillRoundedRectangle(r.expanded(3, 2), 3); g.setColour((i > 17 ? Colour(0xffff6a2c) : Colour(0xffffcf5c)).withAlpha(on)); g.fillRoundedRectangle(r, 1.6f); g.setColour(Colour(0xfffff0d0).withAlpha(0.55f * on)); g.fillRoundedRectangle(r.reduced(2.2f, 2.4f), 1); } }
+    if (const auto &c = panel.caps; c.isValid()) { const int q = c.getHeight(); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.setOpacity(1); const float s = 106; g.drawImage(c, juce::roundToInt(48 + 5 - s / 2), juce::roundToInt(at() + 5 - s / 2), (int)s, (int)s, which * q, 0, q, q); }
+    if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(juce::Rectangle<float>(48 - 27, at() - 38, 54, 76), 6, 2); }
 }
 
 Panel::Panel(PustekuchenProcessor &p) : proc(p), window(*this)
@@ -247,11 +310,11 @@ Panel::Panel(PustekuchenProcessor &p) : proc(p), window(*this)
     { const auto m = pics::data("BarlowSemiBold_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
     window.setBounds(WINDOW); addAndMakeVisible(window);
     auto pearl = [&](int pr, int v, juce::Point<int> at, juce::Rectangle<int> r) { addAndMakeVisible(pearls.add(new Pearl(*this, pr, v, at, r))); };
-    pearl(MODE, 0, { col(0) - 28, 790 }, { 50, 763, 98, 54 }); pearl(MODE, 1, { col(0) - 28, 846 }, { 50, 819, 98, 54 }); pearl(MPE, 1, { col(11), YK }, { col(11) - 40, 778, 80, 80 });
+    for (int i = 0; i < 3; i++) pearl(i < 2 ? MODE : MPE, i < 2 ? i : 1, { 74, 776 + 44 * i }, { 50, 754 + 44 * i, 98, 44 });
     pearl(INST, CHOIR, { 372, 661 }, { 340, 629, 150, 64 }); pearl(INST, ENSEMBLE, { 1070, 661 }, { 962, 629, 140, 64 });
-    for (int i = 0; i < 10; i++) { auto *c = controls.add(new Control(*this, rowK[i])); c->setBounds(col(i + 1) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(c); }
+    for (int i = 0; i < 11; i++) { auto *c = controls.add(new Control(*this, rowK[i])); c->setBounds(col(i + 1) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(c); }
     help.withManual(kManual, "PUSTEKUCHEN"); help.setBounds(244, 647, 28, 28); addAndMakeVisible(help); kofi.setBounds(280, 647, 28, 28); addAndMakeVisible(kofi);
-    tag = pics::load("swtdr34mztag_png");
+    tag = pics::load("swtdr34mztag_png"); caps = pics::finished(pics::load("caps_png"));
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17130a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry);
@@ -306,6 +369,7 @@ void Panel::paint(juce::Graphics &g)
     g.setColour(AMBER.withAlpha(0.8f)); g.setFont(juce::Font(juce::FontOptions(face)).withHeight(14).withExtraKerningFactor(0.06f)); g.drawText(entry.isVisible() ? "OK" : "SAVE", SAVE, juce::Justification::centred, false); g.drawRoundedRectangle(SAVE.toFloat().withSizeKeepingCentre(46, 20), 4, 1.0f);
     { juce::Graphics::ScopedSaveState s(g); juce::Path c; c.addRoundedRectangle(r, 4); g.reduceClipRegion(c); g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.10f), r.getX() + 60, r.getY(), juce::Colours::transparentWhite, r.getX() + 90, r.getBottom() + 6, false)); g.fillRect(r); }
 }
+void Panel::repaintDisplay(int p) { if (p == shown) repaint(DISPLAY); }
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }
 void Panel::choose(int i)
@@ -383,7 +447,7 @@ PustekuchenEditor::PustekuchenEditor(PustekuchenProcessor &p) : AudioProcessorEd
     tips->setFinder([this](juce::Component &c, juce::Point<int> at) {
         swtd::Found f; if (auto *k = dynamic_cast<pk_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<pk_ui::Pearl *>(&c)) f.label = b->param == MPE ? juce::String("MPE") : shownAs(b->param, (float)b->value);
-        else if (&c == &panel.window) f.label = "THE CASE";
+        else if (&c == &panel.window) f.label = juce::roundToInt(proc.value(INST)) == ENSEMBLE && (panel.window.mixing() || Case::tab().contains(at)) ? "MIXER" : "THE CASE";
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);

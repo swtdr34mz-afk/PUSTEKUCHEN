@@ -10,7 +10,8 @@ juce::String pkp::shownAs(int p, float v)
     if (p == INST) return instName(juce::jlimit(0, NINSTR - 1, juce::roundToInt(v)));
     if (p == MODE) return v > .5f ? "POLY" : "SOLO";
     if (p == MPE) return v > .5f ? "ON" : "OFF";
-    if (p == VOL) return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB";
+    if (p >= MIXDEEP && p <= MIXSOLO && v < -29.5f) return "OFF";
+    if (p == VOL || (p >= MIXDEEP && p <= MIXSOLO)) return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB";
     if (p == RATE) return juce::String(v, 1) + " Hz";
     return juce::String(juce::roundToInt(v * 100));
 }
@@ -22,7 +23,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PustekuchenProcessor::layout
         if (p == INST || p == MODE || p == MPE) { juce::StringArray a; for (int i = 0; i <= (int)d.hi; i++) a.add(shownAs(p, (float)i)); l.add(std::make_unique<juce::AudioParameterChoice>(id, name, a, (int)d.def)); continue; }
         l.add(std::make_unique<juce::AudioParameterFloat>(id, name, juce::NormalisableRange<float>(d.lo, d.hi), d.def, juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction([p](float v, int) { return shownAs(p, v); })
-            .withValueFromStringFunction([p](const juce::String &t) { return t.getFloatValue() * (p == VOL || p == RATE ? 1.f : .01f); })));
+            .withValueFromStringFunction([p](const juce::String &t) { return t.getFloatValue() * (p == VOL || p == RATE || p >= MIXDEEP ? 1.f : .01f); })));
     }
     return l;
 }
@@ -41,7 +42,7 @@ void PustekuchenProcessor::prepareToPlay(double sr, int block)
     nheld = 0; soloNote = -1; pedal = false; std::fill(std::begin(waits), std::end(waits), false); std::fill(std::begin(isDown), std::end(isDown), false);
     cc2 = cc11 = 1; wheel = press1 = 0; swell = 0; guard.prepare((float)sr, .74f); untilControls = 0; vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f);
     instNow = juce::roundToInt(value(INST)); polyNow = value(MODE) > .5f;
-    L.assign((size_t)juce::jmax(block, 512), 0.f); R = L; setLatencySamples((int)(sr * .004));
+    L.assign((size_t)juce::jmax(block, 512), 0.f); R = L; tape.prepare((float)sr); tape.set(value(TAPE)); tape.amt = tape.to; tape.tune(); quiet = 0; setLatencySamples((int)(sr * .004) + pk::Tape::LAG);
 }
 void PustekuchenProcessor::controls()
 {
@@ -50,7 +51,7 @@ void PustekuchenProcessor::controls()
     /* chords add up: POLY and the groups are set so that six keys still pass the guard, else it squeezes them and the room pumps */
     const float full = juce::Decibels::decibelsToGain(-8.f * juce::jmax(0.f, solo.s.room - .3f));      /* (much room is also much louder) */
     solo.s.volume = instNow == ENSEMBLE ? .272f : .30f * full; group.s.volume = instNow == ENSEMBLE ? .179f : .16f * full; top.s.volume = .221f; choir.s.volume = instNow == ENSEMBLE ? .255f : .33f;
-    join();
+    join(); tape.set(value(TAPE)); for (int i = 0; i < NMIX; i++) { const float x = value(MIXDEEP + i); mixTo[i] = instNow != ENSEMBLE ? 1.f : x < -29.5f ? 0.f : juce::Decibels::decibelsToGain(x); peak[i] *= std::exp(-32.f / (.18f * (float)getSampleRate())); }
     const float target = juce::jlimit(0.f, 1.f, cc2 * cc11); g(exprNow, target);
     for (auto *q : { &solo, &group, &top }) { auto &s = q->s; g(s.air, value(AIR)); g(s.life, value(LIFE)); g(s.vib, juce::jmin(1.2f, value(VIB) + wheel * .7f)); g(s.vibHz, value(RATE)); s.slide = value(SLIDE); s.inhale = value(INHALE); g(s.warm, value(WARM)); g(s.room, value(ROOM)); g(s.size, value(SIZE)); q->expr = exprNow; q->push = press1; q->mpe = value(MPE) > .5f; }
     /* the choir breathes together, slowly; pressure or a breath controller takes over */
@@ -110,10 +111,14 @@ void PustekuchenProcessor::render(float *l, float *r, int n)
         if (untilControls <= 0) { controls(); untilControls = 32; }
         const int k = juce::jmin(n, untilControls); solo.render(a[0], a[1], k); group.render(b[0], b[1], k); top.render(d[0], d[1], k); choir.render(c[0], c[1], k); const float to = juce::Decibels::decibelsToGain(value(VOL), -30.0f) * (instNow == ENSEMBLE ? .72f : 1.f);
         for (int i = 0; i < k; i++) {
-            vol += (to - vol) * .002f; float x = vol * (a[0][i] + b[0][i] + c[0][i] + d[0][i]), y = vol * (a[1][i] + b[1][i] + c[1][i] + d[1][i]);
+            vol += (to - vol) * .002f; for (int m = 0; m < NMIX; m++) mix[m] += (mixTo[m] - mix[m]) * .002f;
+            float x = 0, y = 0; const float gl[NMIX] = { c[0][i], b[0][i], a[0][i] + d[0][i] }, gr[NMIX] = { c[1][i], b[1][i], a[1][i] + d[1][i] }; for (int m = 0; m < NMIX; m++) { x += mix[m] * gl[m]; y += mix[m] * gr[m]; peak[m] = juce::jmax(peak[m], mix[m] * std::abs(gl[m]), mix[m] * std::abs(gr[m])); }
+            if (std::abs(x) + std::abs(y) > 1e-6f) quiet = 0; else if (quiet < 1 << 28) quiet++;
+            if (quiet < (int)getSampleRate()) tape.run(x, y); else x = y = 0;      /* (nothing sounds: nothing to compute) */
+            x *= vol; y *= vol;
             guard.run(x, y);      /* the groups together, or VOLUME turned up; the bend at the top is only the last net */
             auto safe = [](float v) { return v > .9f ? .9f + .07f * std::tanh((v - .9f) / .07f) : v < -.9f ? -.9f + .07f * std::tanh((v + .9f) / .07f) : v; };
-            l[i] = safe(x); r[i] = safe(y); if (!std::isfinite(l[i]) || !std::isfinite(r[i])) { l[i] = r[i] = 0; guard.prepare((float)getSampleRate(), .74f); } }
+            l[i] = safe(x); r[i] = safe(y); if (!std::isfinite(l[i]) || !std::isfinite(r[i])) { l[i] = r[i] = 0; guard.prepare((float)getSampleRate(), .74f); tape.prepare((float)getSampleRate()); } }
         l += k; r += k; n -= k; untilControls -= k; }
 }
 void PustekuchenProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
@@ -132,6 +137,7 @@ void PustekuchenProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Mid
     static constexpr int of[] = { al::A_FLUTE, al::A_ALTO, al::A_BASS, al::A_CONTRA, al::A_OBOE, al::A_COR };
     for (auto &p : choir.v) if (p.on) see(of[p.inst], p.key, p.gate, p.age, p.env * .55f * (p.ch > 1 ? choir.blown[p.ch] : choir.expr));
     for (int i = 0; i < 8; i++) { breathShown[i] = e[i]; noteShown[i] = note[i]; }
+    for (int i = 0; i < NMIX; i++) levelShown[i] = peak[i];
 }
 void PustekuchenProcessor::setCurrentProgram(int i)
 {
@@ -146,7 +152,9 @@ void PustekuchenProcessor::getStateInformation(juce::MemoryBlock &dest)
 }
 void PustekuchenProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); soundInst = juce::jlimit(0, NINSTR - 1, (int)t.getProperty("soundInst", (int)DEF[INST].def)); midiLearn.load(t, *this); apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); soundInst = juce::jlimit(0, NINSTR - 1, (int)t.getProperty("soundInst", (int)DEF[INST].def)); midiLearn.load(t, *this);
+        if (!t.getChildWithProperty("id", DEF[TAPE].id).isValid()) { juce::ValueTree q("PARAM"); q.setProperty("id", DEF[TAPE].id, nullptr); q.setProperty("value", 0.0f, nullptr); t.appendChild(q, nullptr); }      /* a project from before the tape stays without it */
+        apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *PustekuchenProcessor::createEditor() { return new PustekuchenEditor(*this); }
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new PustekuchenProcessor(); }

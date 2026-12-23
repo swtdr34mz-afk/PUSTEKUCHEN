@@ -32,6 +32,11 @@
 - Up to 1.2 chords were squeezed by 3-10 dB (heard as pumping, most with much ROOM). Levels in `controls()`: six keys have to pass the guards nearly untouched; `passed()` and the test "a chord of six" watch it.
 - Up to 1.3 the window crawled under Windows while seeds flew: an image of `SoftwareImageType` is uploaded to the graphics card again EVERY time it is drawn, and `drawImageTransformed(.., true)` makes a clip layer per call. Finished pictures go through `pics::finished()`, the case is drawn in tiles, shadows are pictures. `tick()` alone says nothing: `tools/paint_bench.cpp` measures the drawing, the workflow "paint time" does it on Windows.
 
+## New after 1.3 (branch `feature/tape-mixer`, built on `fix/seeds-slow`: 64-124 ms a picture before, 5-13 ms now, measured on Windows)
+- TAPE (`dsp/tape.h`, from HEILIGS BLECHLE): .4 in INIT, ENSEMBLE, BASSOON; 0 in DEEP CHOIR (its sound never changes) and in projects from before.
+- MIXER of the ENSEMBLE: `Case::mixer`, `Hole` (three close-ups with moving keys), `Fader`; gains per group in `render()`. Pictures: `front.py mixer|cap`, `parts.py`.
+- Words come from the homepage branch `pustekuchen-tape` (merge it with the release).
+
 ## Open
 - 1.0 is out (23.12.2026: Windows, Mac, Linux, homepage card, manual, P0RT4L, Discord). Wait for reports; changes on a new branch from `main`, notes under `## Unreleased`.
 - After a change of the panel: new pictures for the manual and the card (homepage, `tools/manuals/crops/pustekuchen.json`).

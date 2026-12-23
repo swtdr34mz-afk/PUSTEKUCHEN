@@ -4,6 +4,9 @@
 
 - The flying dandelion seeds no longer slow down the window (Windows above all): the pictures stay on the graphics card instead of being sent there again for every frame
 - A computer that cannot keep up gets fewer seeds
+- [minor] The ENSEMBLE has a mixer: click MIXER in the case, three faders with meters for the deep flutes, the alto flutes and the solo flute. The mix is saved with the sound
+- TAPE, a new knob: warmer and darker, like a recording from the eighties. No hiss, no crackle. Your saved projects stay as they are
+- MPE moved to the left, beside SOLO and POLY
 
 ## 1.3
 - Chords breathe freely: the protection against peaks no longer squeezes them, in POLY, DEEP CHOIR and ENSEMBLE, also with a lot of room
