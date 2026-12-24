@@ -36,10 +36,11 @@
 - TAPE (`dsp/tape.h`, from HEILIGS BLECHLE): .4 in INIT, ENSEMBLE, BASSOON; 0 in DEEP CHOIR (its sound never changes) and in projects from before.
 - SAG (OFF/LIGHT/MEDIUM/HEAVY) and CL in both engines (`heavy`, `wait`, `rise`, `cut` in `alive.h` / `engine.h`): MEDIUM and on in INIT, ENSEMBLE, BASSOON; off in DEEP CHOIR and in projects and sounds from before (`addedLater`). Off is bit for bit the old sound. A key let go early still speaks (`owe`). Part of the sound, not remembered on the computer.
 - MIXER of the ENSEMBLE: `Case::mixer`, three rendered portraits (`winds.py hero`; cut-outs of the case were rejected as pixelated), `Fader`; gains per group in `render()`. Pictures: `front.py mixer|cap`, `parts.py`.
-- Portraits, TAPE, mixer, SAG and CL are approved for release (24.12.2026).
-- Words come from the homepage branch `pustekuchen-tape` (merge it with the release).
+- Portraits, TAPE, mixer, SAG and CL are approved.
 
 ## Open
-- 1.0 is out (23.12.2026: Windows, Mac, Linux, homepage card, manual, P0RT4L, Discord). Wait for reports; changes on a new branch from `main`, notes under `## Unreleased`.
+- 1.4 is out and complete (24.12.2026: Windows, Mac, Linux, card with the new picture, manual, Discord). No open PR. Changes on a new branch from `main`, notes under `## Unreleased`.
+- Homepage issue #355 (seeds slowed the window, reported from Linux): fixed in 1.4, waits for the answer of the user. Belongs to the bug chat.
+- CPU round (homepage `tools/cpu/STATUS.md`): this plugin is still "open" there, listed with v1.3; 1.4 already draws much faster, so measure before changing anything.
 - After a change of the panel: new pictures for the manual and the card (homepage, `tools/manuals/crops/pustekuchen.json`).
 - Not checked by hand: a real MPE keyboard, a DAW, Mac.
