@@ -177,17 +177,22 @@ struct Players {
         /* pads closing */
         p.thump *= .9988f; p.thv += (p.thump * n * .02f - p.thz * .0011f - p.thv * .02f); p.thz += p.thv; 
         return o * 1.414f + q + p.thz * .02f * p.vel; }
+    float low1 = 0, low2 = 0;      /* the room behind them is wide in its shimmer, its deep part stays in the middle */
+    static constexpr float SIDE = .25f;      /* the near walls colour the tone, they must not throw it from side to side. Both sides added are the same as ever */
     static constexpr float AIRN[6] = {2.6f, 1.7f, 1.3f, 2.4f, 2.6f, .55f};
     void render(float *L, float *R, int n) {
         /* nothing sounds and the room is empty: nothing to compute */
         bool any = false; for (auto &p : v) any |= p.on; if (any) still = 0; else if (still > (int)(sr * .4f)) { if (!clean) { rev.clear(); for (auto &h : hall) { std::fill(h.d.b.begin(), h.d.b.end(), 0.f); h.z[0] = h.z[1] = 0; } guard.clear(); clean = true; } std::fill(L, L + n, 0.f); std::fill(R, R + n, 0.f); return; }
         clean = false;
         for (auto &p : v) if (p.on) { const float to = s.cleanUp > 0 && p.key > lowest ? s.cleanUp * room((float)p.key) : 0.f; p.cut = p.cut < 0 ? to : p.cut + (to - p.cut) * std::min(1.f, (float)n / (.08f * sr)); }
-        rev.set(sr, s.size, .25f, .5f, .34f); const float dry = std::cos(s.room * PI / 2), wet = std::sin(s.room * PI / 2);
+        rev.set(sr, s.size, .25f, .5f, .34f); const float dry = std::cos(s.room * PI / 2), wet = std::sin(s.room * PI / 2), ka = 1 - std::exp(-TAU * 2600 / sr);
         for (int i = 0; i < n; ++i) { float l = 0, r = 0, g[3]{};
             for (int j = 0; j < N; ++j) if (v[j].on) { float x = tick(v[j]); if (!std::isfinite(x)) { v[j].on = false; x = 0; } l += x * std::sqrt(.5f * (1 - v[j].pan)); r += x * std::sqrt(.5f * (1 + v[j].pan)); g[s.mono ? j % 3 : 0] += x;      /* the room's first answer comes from the same walls for every key */ }
             float el = 0, er = 0; for (int h = 0; h < 3; ++h) { float a, b; hall[h].run(g[h], a, b); if (h & 1) std::swap(a, b); el += a; er += b; }
-            l += el * (.4f + s.room); r += er * (.4f + s.room); float wl, wr; rev.run(l, r, wl, wr, 1); l = (l * dry + wl * wet) * s.volume; r = (r * dry + wr * wet) * s.volume;
+            { const float mid = .5f * (el + er), side = .5f * SIDE * (el - er); el = mid + side; er = mid - side; }
+            l += el * (.4f + s.room); r += er * (.4f + s.room); float wl, wr; rev.run(l, r, wl, wr, 1);
+            { float side = .5f * (wl - wr); const float mid = .5f * (wl + wr); low1 += ka * (side - low1); low2 += ka * (low1 - low2); side -= .8f * low2; wl = mid + side; wr = mid - side; }
+            l = (l * dry + wl * wet) * s.volume; r = (r * dry + wr * wet) * s.volume;
             guard.run(l, r); L[i] = l; R[i] = r; if (std::fabs(L[i]) + std::fabs(R[i]) > 2e-6f) still = 0; else ++still; } }
 };
 }

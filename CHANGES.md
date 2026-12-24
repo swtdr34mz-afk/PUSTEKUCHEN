@@ -1,6 +1,9 @@
 # Changes
 
 ## Unreleased
+- The room stays calm: its reflections no longer throw a melody from left to right, in SOLO, POLY and ENSEMBLE. The shimmer is as wide as before, the deep part stays in the middle
+- Big chords at the top of the ENSEMBLE open up, they are no longer squeezed. The same for a chosen instrument at the bottom
+- DEEP CHOIR sounds exactly as before
 
 ## 1.5
 - ENSEMBLE: choose who plays. Click a picture in the MIXER and put any of the eight instruments on the low, the middle or the top part, for example a bassoon at the bottom. The choice is saved with the sound

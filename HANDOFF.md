@@ -44,8 +44,12 @@
 - TAPE ground chords (heard by ear, up to 8 % distortion): `Tape::ease`, .4 for POLY and the groups, 1 for SOLO; test "a loud chord on tape stays clean".
 - Not built, an idea of the wish: TUTTI, all eight together.
 
+## New in 1.6
+- The room is calm: `SIDE`, `low1/low2` in `Players` (alive.h); `guard.ceil` of `top` and `deep` is 1.1, the last guard watches the sum. Tests "a melody with the room on", "six keys, all three parts".
+- HEILIGS BLECHLE has the same tape without `ease`: measured 2 %, at most 4 %, left as approved.
+
 ## Open
-- 1.5 is out and complete (24.12.2026: Windows, Mac, Linux, card, manual, Discord). PR #8 is a parallel build of the same wish: never merge it as it is (other parameter ids, no TAPE fix). Worth taking over from it: the room's reflections still throw neighbouring keys up to 6 dB from side to side, and very high chords are squeezed. Changes on a new branch from `main`, notes under `## Unreleased`.
+- 1.6 released 24.12.2026. No open PR. Changes on a new branch from `main`, notes under `## Unreleased`.
 - Homepage issue #355 (seeds slowed the window, reported from Linux): fixed in 1.4, waits for the answer of the user. Belongs to the bug chat.
 - CPU round (homepage `tools/cpu/STATUS.md`): this plugin is still "open" there, listed with v1.3; 1.4 already draws much faster, so measure before changing anything.
 - After a change of the panel: new pictures for the manual and the card (homepage, `tools/manuals/crops/pustekuchen.json`).
