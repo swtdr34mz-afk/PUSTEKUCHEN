@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The flying dandelion seeds no longer slow down the window (Windows above all): the pictures stay on the graphics card instead of being sent there again for every frame
+- A computer that cannot keep up gets fewer seeds
+- [minor] The ENSEMBLE has a mixer: click MIXER in the case, three faders with meters for the deep flutes, the alto flutes and the solo flute. The mix is saved with the sound
+- TAPE, a new knob: warmer and darker, like a recording from the eighties. No hiss, no crackle. Your saved projects and sounds stay as they are
+- SAG, a new button: the breath has to build up first. Off, light, medium or heavy; every note of a chord speaks in its own time. New sounds start on medium
+- CL (clean up), a new button: only the lowest note keeps its full weight, low chords stay clear
+- DEEP CHOIR sounds as before, SAG and CL are off there until you press them
+- MPE moved to the left, beside SOLO and POLY
+
 ## 1.3
 - Chords breathe freely: the protection against peaks no longer squeezes them, in POLY, DEEP CHOIR and ENSEMBLE, also with a lot of room
 - Chord sounds are quieter for it; turn VOLUME up if you want them louder

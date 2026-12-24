@@ -140,7 +140,7 @@ public:
     juce::Rectangle<float> closeBox() const
     {
         float d = juce::jlimit(26.0f, 38.0f, hole.getWidth() * 0.05f);
-        auto b = juce::Rectangle<float>(hole.getRight() - d * 0.6f, hole.getY() - d * 0.4f, d, d);
+        auto b = juce::Rectangle<float>(hole.getRight() - d * 1.6f, hole.getY() - d * 0.4f, d, d);
         return b.constrainedWithin(getLocalBounds().toFloat().reduced(2.0f));
     }
     bool hitTest(int x, int y) override

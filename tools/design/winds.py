@@ -1,5 +1,5 @@
 """The open case: eight woodwinds on velvet and a dandelion clock (1 unit = 100 panel units; the window is 14 x 5.76).
-   python3 winds.py OUTDIR PERCENT SAMPLES open|half|closed|ids|seeds|map [x y w h of a part, in panel units]"""
+   python3 winds.py OUTDIR PERCENT SAMPLES open|half|closed|ids|seeds|map|hero [x y w h of a part, in panel units]"""
 import sys, os, json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import common as C; from common import *
 out=sys.argv[1]; pct=int(sys.argv[2]); spp=int(sys.argv[3]); what=sys.argv[4]
@@ -233,6 +233,16 @@ if what=='seeds':      # the flying ones: 12 attitudes, on nothing
     scene(); c=cam(.80,.80); c.location=(0,0,20); r.film_transparent=True; r.image_settings.color_mode='RGBA'; r.resolution_x=r.resolution_y=160; r.resolution_percentage=100
     for i in range(12):
         o=link(seedmesh(i,1.35,38),'f',None); a=i/12*2*math.pi; q=(math.radians(25+110*((i*5)%12)/12),math.radians(18*math.sin(a*2)),a); o.rotation_euler=q; from mathutils import Euler; o.location=Euler(q).to_matrix()@Vector((0,0,-.32)); go(f'{out}/seed{i:02d}.png',spp); bpy.data.objects.remove(o)
+    sys.exit()
+if what=='hero':      # the mixer's three portraits (380 x 140 units): each instrument alone on the velvet, a real lens, soft behind
+    SHOT={'deep':(5,(.55,v2y(-.06,.72),.66),(-3.4,-6.6,5.8),60,.45,(0,0)),'alto':(2,(1.05,v2y(2.0,.2),.24),(2.0,-3.7,3.2),62,.22,(0,0)),'solo':(1,(-5.55,v2y(2.53,.2),.24),(-1.4,-2.7,2.3),58,.18,(0,0))}
+    for e,a in moving: e.rotation_euler.x=-a*(.5+.5*math.sin(e.location.x*7.3))
+    scene(); area((0,6,3.2),(0,0,.3),16,2.2,300,(1,.93,.82)); area((0,-7,3.5),(0,0,.3),16,1.4,150,(.80,.92,1)); base=[(o,o.pass_index) for o in C.sc.objects]
+    for n in (sys.argv[5:] or SHOT):
+        t,q,d,f,ap,sh=SHOT[n]
+        for o,i in base: o.hide_render=o.type!='LIGHT' and i not in(0,t)
+        c=bpy.data.cameras.new('h'); c.lens=f; c.dof.use_dof=True; c.dof.focus_distance=Vector(d).length; c.dof.aperture_fstop=.28/ap; c.shift_x,c.shift_y=sh; o=bpy.data.objects.new('h',c); C.sc.collection.objects.link(o); C.sc.camera=o; o.location=Vector(q)+Vector(d); o.rotation_euler=(-Vector(d)).to_track_quat('-Z','Y').to_euler()
+        r.resolution_x=1140; r.resolution_y=420; r.resolution_percentage=pct; go(f'{out}/hero_{n}.png',spp)
     sys.exit()
 part={'open':1,'half':.5,'closed':0,'ids':1}[what]
 for e,a in moving: e.rotation_euler.x=-a*part

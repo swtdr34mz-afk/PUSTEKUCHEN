@@ -49,8 +49,8 @@ def knob(x,y,v=0,par=None):
     e.rotation_euler[2]=math.radians(135-270*v); return e
 # ---- the layout (panel units), shared with src/PluginEditor.cpp
 YK=818; PX=lambda i:round(50+1400/12*(i+.5))
-KN_=[('SLIDE',1),('AIR',2),('LIFE',3),('INHALE',4),('VIBRATO',5),('RATE',6),('WARM',7),('ROOM',8),('SIZE',9),('VOLUME',10)]
-PEARLS=[(PX(0)-28,790),(PX(0)-28,846),(PX(11),818),(372,661),(1070,661)]      # SOLO, POLY, MPE, DEEP CHOIR, ENSEMBLE
+KN_=[('SLIDE',1),('AIR',2),('LIFE',3),('INHALE',4),('VIBRATO',5),('RATE',6),('WARM',7),('ROOM',8),('SIZE',9),('TAPE',10),('VOLUME',11)]
+PEARLS=[(74,776),(74,820),(74,864),(372,661),(1078,661),(536,661),(921,661)]      # SOLO, POLY, MPE, DEEP CHOIR, ENSEMBLE, SAG, CL
 def ticks(x,y,n=11,m=silver):
     for k in range(n):
         a=math.radians(225-270*k/(n-1)); q=U(x,y); L=.055 if k in (0,n//2,n-1) else .032; r=KN*1.24+L/2
@@ -71,7 +71,7 @@ def panel():
     bm.to_mesh(me); bm.free(); link(me,'velvet',velvet,smooth=True)
     for x,w in ((192,2.60),(1290,3.22)):
         q=U(x,661); slab(rr(*q,w,.48,.09),[rr(*q,w-.18,.32,.05)],.05,.19,chrome,.025); box(q[0],q[1],.06,w-.14,.36,.05,gap,0)
-    text('Pustekuchen',756,660,.13,.62,'Yellowtail-Regular',gold,ext=.022,bev=.012)
+    text('Pustekuchen',727,660,.13,.62,'Yellowtail-Regular',gold,ext=.022,bev=.012)
     # the deck
     slab(prect(x0,692,x1-x0,262,.10),[],-.2,.0,gren,.03)
     a=U(47,705); b=U(1453,941)      # an inlaid line of silver, as on a jewel case
@@ -86,8 +86,9 @@ def panel():
     for x,y in PEARLS: q=U(x,y); q=(q[0],q[1]); o0=len(C.sc.objects); pearl(q); 
     for o in C.sc.objects:
         if o.name[:1] in 'zl' and abs(o.location.y-U(0,661)[1])<.01: o.location.z=.05
-    text('SOLO',PX(0)+2,790,.004,.185,'Barlow-Bold',silver,'LEFT',1.04); text('POLY',PX(0)+2,846,.004,.185,'Barlow-Bold',silver,'LEFT',1.04); text('MPE',PX(11),YK+78,.004,.185,'Barlow-Bold',silver,sp=1.04)
-    text('DEEP CHOIR',398,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('ENSEMBLE',1044,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
+    [text(t,102,y,.004,.17,'Barlow-Bold',silver,'LEFT',1.02) for t,y in (('SOLO',776),('POLY',820),('MPE',864))]
+    text('DEEP CHOIR',398,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('ENSEMBLE',1052,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
+    text('SAG',562,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('CL',895,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
 def lights():
     world((.10,.095,.09),.35); room=set(bpy.data.objects)
     area((-7,7,8),(0,0,0),5,2.4,700,(1,.94,.86)); area((8,5,5),(2,-1,0),3,6,40,(1,.92,.84)); area((-13,-3,3),(0,-2,0),3,8,300,(1,.88,.74)); area((0,-13,4),(0,-2,0),14,2,170,(1,.80,.60)); o=area((-3,-1,14),(-1,-1.5,0),10,6,300,(1,.93,.85)); o.visible_glossy=False
@@ -127,3 +128,28 @@ if what in('panel','look'):
 elif what=='knob':
     catch(); e=knob(750,480); lights(); camera(.07,-.07,1.40,1.40,190); n=96
     for k in (range(n) if len(sys.argv)<6 else map(int,sys.argv[5:])): e.rotation_euler[2]=math.radians(135-270*k/(n-1)); go(f'{out}/knob{k:02d}.png',spp)
+# ---- the mixer of the ENSEMBLE: it takes the place of the window (1400 x 576 units from 50,44); shared with src/PluginEditor.cpp
+elif what in('mixer','cap'):
+    MX=(233,700,1167); NAMES=('DEEP FLUTES','ALTO FLUTES','SOLO FLUTE'); Y0,Y1=246,472; W_=lambda x,y:(50+x,44+y)
+    if what=='mixer':
+        q=U(750,332); slab(rr(*q,14.2,5.96,.13),[rr(*U(*W_(x,110)),3.84,1.44,.12,12) for x in MX]+[rr(*U(*W_(x,(Y0+Y1)/2)),.085,(Y1-Y0+44)/100,.042) for x in MX],-.3,.0,gren,.012); box(q[0],q[1],-.5,14.4,6.2,.05,gap,0)
+        for x in MX:
+            c=U(*W_(x,110)); slab(rr(*c,4.00,1.60,.19,12),[rr(*c,3.80,1.40,.11,12)],-.02,.08,chrome,.028)
+            for sx in (-1,1):
+                for sy in (-1,1): screw(x+50+sx*212,154+sy*72,0,edge)
+            for db in (6,3,0,-3,-6,-12,-18,-24,-30):
+                y=Y1-(db+30)/36*(Y1-Y0); big=db==0; e=U(*W_(x,y))
+                for sx in (-1,1): box(e[0]+sx*(.37+(.05 if big else 0)),e[1],.002,.20 if big else .12,.018 if big else .012,.004,silver,0)
+                if db not in(3,-3): text({-30:'OFF',0:'0'}.get(db,('+' if db>0 else '')+str(db)),W_(x,y)[0]-66,W_(x,y)[1],.004,.15,'Barlow-SemiBold',silver,'RIGHT')
+            text(NAMES[MX.index(x)],*W_(x,522),.004,.20,'Barlow-Bold',silver,sp=1.08)
+        for x in (466.5,933.5): e=U(*W_(x,270)); box(e[0],e[1],.002,.012,4.3,.004,dim,0)
+        lights(); camera(*U(750,332),14,5.76,200); go(f'{out}/mixer.png',spp)
+    else:      # turned like the knobs: a saddle of grenadilla, one line of mother of pearl
+        catch(); cu=bpy.data.curves.new('c','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; sp=cu.splines.new('POLY'); h=.40; pr=[(-h,0),(-h,.20),(-h+.05,.34),(-.15,.36),(-.07,.325),(0,.305),(.07,.325),(.15,.36),(h-.05,.34),(h,.20),(h,0)]
+        sp.points.add(len(pr)-1); sp.use_cyclic_u=True
+        for p,(a,b) in zip(sp.points,pr): p.co=(a,b,0,1)
+        cu.extrude=.205; cu.bevel_depth=.018; cu.bevel_resolution=4; o=bpy.data.objects.new('capb',cu); C.sc.collection.objects.link(o); o.rotation_euler=(math.radians(90),0,math.radians(90)); cu.materials.append(blk); e=bpy.data.objects.new('k',None); C.sc.collection.objects.link(e); o.parent=e; e.location=(*U(750,480),.0)
+        for sy in (-1,1):
+            for k in range(4): box(0,sy*(.185+.045*k),.374-.004*k,.40,.016,.022,black,.004,par=e)
+        wh=mat('wh',(.92,.91,.86),.25,rvar=0,emit=(.92,.90,.84),es=.5,coat=.5); box(0,0,.331,.415,.032,.012,wh,.003,par=e); lights(); camera(.05,-.05,1.30,1.30,200)
+        for k in range(3): e.rotation_euler[2]=math.radians((-.7,.5,.2)[k]); go(f'{out}/cap{k}.png',spp)

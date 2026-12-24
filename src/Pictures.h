@@ -49,6 +49,9 @@ inline juce::Image image(const Rgb &a)
     for (int y = 0; y < a.h; y++) { const uint8_t *s = &a.p[(size_t)(y * a.w * 3)]; for (int x = 0; x < a.w; x++, s += 3) ((juce::PixelRGB *)b.getPixelPointer(x, y))->setARGB(255, s[0], s[1], s[2]); }
     return im;
 }
+/* The picture as the system's own kind of image. Under Windows a software image is copied to the graphics card again every
+ * time it is drawn; this one stays there. Only for pictures whose pixels are finished. */
+inline juce::Image finished(const juce::Image &im) { return juce::NativeImageType().convert(im); }
 /* jobs side by side; all are done when it returns */
 template <class F> void each(int n, F f)
 {
