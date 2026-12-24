@@ -173,4 +173,13 @@ struct Guard {
         const float want = std::min(now, before); to = want < to ? want : to + (want - to) * rel; g += (to - g) * .035f;
         std::swap(l, d[0][(size_t)at]); std::swap(r, d[1][(size_t)at]); if (++at >= (int)d[0].size()) at = 0; l *= g; r *= g; }
 };
+/* Where the players sit. A line stays with one player and never leaves his chair; only a chord fills the chairs beside him,
+ * from the inside out. (Up to 1.4 every note had another place, so a melody jumped from left to right.) */
+struct Seats { float at = 0, wide = .55f; int first = 0;
+    float pan(int chair) const { static const float C[10] = {0, -.55f, .55f, -1, 1, -.28f, .28f, -.78f, .78f, 0}; return clampf(at + wide * C[(chair + first) % 10], -.9f, .9f); } };
+template <class V, class New> int chair(V &v, const New *me, double now, double since) {
+    int others = 0; bool struck = false, taken[10]{}; for (auto &q : v) if (&q != me && q.on && q.gate) { ++others; struck |= now - q.sat < since; if (q.seat >= 0) taken[q.seat % 10] = true; }
+    if (!struck && others < 2) return 0;      /* one key held a little into the next: still a line */
+    for (int i = 0; i < 10; ++i) if (!taken[i]) return i;
+    return 0; }
 }

@@ -234,8 +234,9 @@ if what=='seeds':      # the flying ones: 12 attitudes, on nothing
     for i in range(12):
         o=link(seedmesh(i,1.35,38),'f',None); a=i/12*2*math.pi; q=(math.radians(25+110*((i*5)%12)/12),math.radians(18*math.sin(a*2)),a); o.rotation_euler=q; from mathutils import Euler; o.location=Euler(q).to_matrix()@Vector((0,0,-.32)); go(f'{out}/seed{i:02d}.png',spp); bpy.data.objects.remove(o)
     sys.exit()
-if what=='hero':      # the mixer's three portraits (380 x 140 units): each instrument alone on the velvet, a real lens, soft behind
-    SHOT={'deep':(5,(.55,v2y(-.06,.72),.66),(-3.4,-6.6,5.8),60,.45,(0,0)),'alto':(2,(1.05,v2y(2.0,.2),.24),(2.0,-3.7,3.2),62,.22,(0,0)),'solo':(1,(-5.55,v2y(2.53,.2),.24),(-1.4,-2.7,2.3),58,.18,(0,0))}
+if what=='hero':      # the mixer's portraits (380 x 140 units): each instrument alone on the velvet, a real lens, soft behind
+    SHOT={'deep':(5,(.55,v2y(-.06,.72),.66),(-3.4,-6.6,5.8),60,.45,(0,0)),'alto':(2,(1.05,v2y(2.0,.2),.24),(2.0,-3.7,3.2),62,.22,(0,0)),'solo':(1,(-5.55,v2y(2.53,.2),.24),(-1.4,-2.7,2.3),58,.18,(0,0)),
+        'bass':(3,(.75,v2y(1.33,.25),.30),(-2.2,-4.3,3.8),60,.28,(0,0)),'calto':(4,(-.3,v2y(.64,.32),.34),(2.6,-5.0,4.4),60,.34,(0,0)),'oboe':(6,(-1.2,v2y(-.92,.30),.32),(-1.7,-3.2,2.8),58,.2,(0,0)),'cor':(7,(4.9,v2y(-1.5,.30),.32),(2.2,-4.2,3.6),60,.25,(0,0)),'bassoon':(8,(1.2,v2y(-2.35,.30),.38),(-3.2,-6.2,5.4),60,.4,(0,0))}
     for e,a in moving: e.rotation_euler.x=-a*(.5+.5*math.sin(e.location.x*7.3))
     scene(); area((0,6,3.2),(0,0,.3),16,2.2,300,(1,.93,.82)); area((0,-7,3.5),(0,0,.3),16,1.4,150,(.80,.92,1)); base=[(o,o.pass_index) for o in C.sc.objects]
     for n in (sys.argv[5:] or SHOT):

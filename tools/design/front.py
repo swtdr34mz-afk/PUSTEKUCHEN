@@ -130,9 +130,9 @@ elif what=='knob':
     for k in (range(n) if len(sys.argv)<6 else map(int,sys.argv[5:])): e.rotation_euler[2]=math.radians(135-270*k/(n-1)); go(f'{out}/knob{k:02d}.png',spp)
 # ---- the mixer of the ENSEMBLE: it takes the place of the window (1400 x 576 units from 50,44); shared with src/PluginEditor.cpp
 elif what in('mixer','cap'):
-    MX=(233,700,1167); NAMES=('DEEP FLUTES','ALTO FLUTES','SOLO FLUTE'); Y0,Y1=246,472; W_=lambda x,y:(50+x,44+y)
+    MX=(233,700,1167); Y0,Y1=246,452; W_=lambda x,y:(50+x,44+y)
     if what=='mixer':
-        q=U(750,332); slab(rr(*q,14.2,5.96,.13),[rr(*U(*W_(x,110)),3.84,1.44,.12,12) for x in MX]+[rr(*U(*W_(x,(Y0+Y1)/2)),.085,(Y1-Y0+44)/100,.042) for x in MX],-.3,.0,gren,.012); box(q[0],q[1],-.5,14.4,6.2,.05,gap,0)
+        q=U(750,332); slab(rr(*q,14.2,5.96,.13),[rr(*U(*W_(x,110)),3.84,1.44,.12,12) for x in MX]+[rr(*U(*W_(x,(Y0+Y1)/2)),.085,(Y1-Y0+44)/100,.042) for x in MX]+[rr(*U(*W_(x,511)),2.38,.32,.06,10) for x in MX],-.3,.0,gren,.012); box(q[0],q[1],-.5,14.4,6.2,.05,gap,0)
         for x in MX:
             c=U(*W_(x,110)); slab(rr(*c,4.00,1.60,.19,12),[rr(*c,3.80,1.40,.11,12)],-.02,.08,chrome,.028)
             for sx in (-1,1):
@@ -141,7 +141,7 @@ elif what in('mixer','cap'):
                 y=Y1-(db+30)/36*(Y1-Y0); big=db==0; e=U(*W_(x,y))
                 for sx in (-1,1): box(e[0]+sx*(.37+(.05 if big else 0)),e[1],.002,.20 if big else .12,.018 if big else .012,.004,silver,0)
                 if db not in(3,-3): text({-30:'OFF',0:'0'}.get(db,('+' if db>0 else '')+str(db)),W_(x,y)[0]-66,W_(x,y)[1],.004,.15,'Barlow-SemiBold',silver,'RIGHT')
-            text(NAMES[MX.index(x)],*W_(x,522),.004,.20,'Barlow-Bold',silver,sp=1.08)
+            c=U(*W_(x,511)); slab(rr(*c,2.46,.40,.09,10),[rr(*c,2.34,.28,.05,10)],-.02,.05,chrome,.018)      # whose fader it is: a small display, src/PluginEditor.cpp writes in it
         for x in (466.5,933.5): e=U(*W_(x,270)); box(e[0],e[1],.002,.012,4.3,.004,dim,0)
         lights(); camera(*U(750,332),14,5.76,200); go(f'{out}/mixer.png',spp)
     else:      # turned like the knobs: a saddle of grenadilla, one line of mother of pearl

@@ -6,7 +6,7 @@
 - 10 instruments: 5 flutes (concert .. contrabass), oboe, cor anglais, bassoon, DEEP CHOIR, ENSEMBLE. SOLO binds and slides, POLY plays chords.
 - Start values: bass flute, solo. SLIDE is off in every sound (decided 23.12.2026), the knob stays. MPE on: bend 48 semitones, pressure = breath and speed of the slide.
 
-- ENSEMBLE: below 57 choir, 57-66 alto flutes, from 67 one bound solo flute (`solo`) plus a flute for every other key held (`top`, `join()`); its levels stand in `controls()`.
+- ENSEMBLE, as it opens: below 57 choir, 57-66 alto flutes, from 67 one bound solo flute (`solo`) plus a flute for every other key held (`top`, `join()`); its levels stand in `controls()`.
 
 ## Decided
 - The panel's look is approved (23.12.2026): keep it, only add to it.
@@ -36,6 +36,8 @@
 - TAPE (`dsp/tape.h`, from HEILIGS BLECHLE): .4 in INIT, ENSEMBLE, BASSOON; 0 in DEEP CHOIR (its sound never changes) and in projects from before.
 - SAG (OFF/LIGHT/MEDIUM/HEAVY) and CL in both engines (`heavy`, `wait`, `rise`, `cut` in `alive.h` / `engine.h`): MEDIUM and on in INIT, ENSEMBLE, BASSOON; off in DEEP CHOIR and in projects and sounds from before (`addedLater`). Off is bit for bit the old sound. A key let go early still speaks (`owe`). Part of the sound, not remembered on the computer.
 - MIXER of the ENSEMBLE: `Case::mixer`, three rendered portraits (`winds.py hero`; cut-outs of the case were rejected as pixelated), `Fader`; gains per group in `render()`. Pictures: `front.py mixer|cap`, `parts.py`.
+- Who plays: `woodlow` / `woodmid` / `woodtop` (chosen on the name plate under each fader, `Case::plate`, `woods()`); low = DEEP CHOIR's tubes or one of the eight (`deep`). A project without them gets the flutes of 1.4. Portraits: `winds.py ... hero NAME`, one per instrument (DEEP CHOIR and contrabass share one).
+- Seats (`Seats`, `chair()` in `dsp/room.h`, `seat()` in the processor): a line keeps one chair, chords fill the others. The jumping came as much from the near walls (`SIDE`) and the deep part of the reverb in `alive.h`: both kept near the middle now, the mono sum is unchanged. DEEP CHOIR is bit for bit as in 1.4 (fingerprint 8ed6d6c8cb4a2a77 in the test's output, same machine).
 - Portraits, TAPE, mixer, SAG and CL are approved for release (24.12.2026).
 - Words come from the homepage branch `pustekuchen-tape` (merge it with the release).
 

@@ -8,13 +8,14 @@
 #include "SwtdMidiLearn.h"
 
 namespace pkp {
-enum Param { INST, MODE, AIR, LIFE, VIB, RATE, SLIDE, INHALE, WARM, ROOM, SIZE, VOL, MPE, TAPE, MIXDEEP, MIXALTO, MIXSOLO, SAG, CLEAN, NPARAM };      /* (new ones at the end) */
+enum Param { INST, MODE, AIR, LIFE, VIB, RATE, SLIDE, INHALE, WARM, ROOM, SIZE, VOL, MPE, TAPE, MIXDEEP, MIXALTO, MIXSOLO, SAG, CLEAN, WOODLOW, WOODMID, WOODTOP, NPARAM };      /* (new ones at the end) */
 constexpr int NMIX = 3;      /* the faders of the ENSEMBLE: the deep flutes of the choir, the alto flutes, the flute(s) on top */
-inline int rowOf(int fader) { static const int R[NMIX] = { pk::alive::A_CONTRA, pk::alive::A_ALTO, pk::alive::A_FLUTE }; return R[fader]; }
 /* 0..7 the players (alive.h), then two groups: DEEP CHOIR (the tube engine, contrabass to alto over the keyboard) and
- * ENSEMBLE (the choir below, alto flutes in the middle, a solo flute on top) */
+ * ENSEMBLE (the choir below, alto flutes in the middle, a solo flute on top; or any of the eight for each of the three) */
 enum { CHOIR = pk::alive::NA, ENSEMBLE, NINSTR };
 inline const char *instName(int i) { return i < CHOIR ? pk::alive::NAME[i] : i == CHOIR ? "DEEP CHOIR" : "ENSEMBLE"; }
+/* who plays a group of the ENSEMBLE, from its parameter's value: one of the eight, or below the DEEP CHOIR (its first choice) */
+inline int woodOf(int group, float v) { const int i = juce::roundToInt(v); return group ? juce::jlimit(0, (int)CHOIR - 1, i) : i <= 0 ? (int)CHOIR : juce::jmin(i, (int)CHOIR) - 1; }
 juce::String shownAs(int param, float value);
 inline bool ofTheSound(int p) { return p != VOL && p != MPE; }
 struct Def { const char *id, *name; float lo, hi, def; const char *unit; };
@@ -23,8 +24,9 @@ inline const Def DEF[NPARAM] = {
     { "air", "AIR", 0, 1, .55f, "" }, { "life", "LIFE", 0, 1, .5f, "" }, { "vib", "VIBRATO", 0, 1, .55f, "" }, { "rate", "RATE", 3, 7, 4.9f, "Hz" },
     { "slide", "SLIDE", 0, 1, 0, "" }, { "inhale", "INHALE", 0, 1, .4f, "" }, { "warm", "WARM", 0, 1, .5f, "" },
     { "room", "ROOM", 0, 1, .3f, "" }, { "size", "SIZE", 0, 1, .46f, "" }, { "vol", "VOLUME", -30, 12, 0, "dB" }, { "mpe", "MPE", 0, 1, 1, "" },
-    { "tape", "TAPE", 0, 1, .4f, "" }, { "mixdeep", "DEEP FLUTES", -30, 6, 0, "dB" }, { "mixalto", "ALTO FLUTES", -30, 6, 0, "dB" }, { "mixsolo", "SOLO FLUTE", -30, 6, 0, "dB" },
-    { "sag", "SAG", 0, 3, 2, "" }, { "clean", "CLEAN UP", 0, 1, 1, "" } };
+    { "tape", "TAPE", 0, 1, .4f, "" }, { "mixdeep", "LOW LEVEL", -30, 6, 0, "dB" }, { "mixalto", "MIDDLE LEVEL", -30, 6, 0, "dB" }, { "mixsolo", "TOP LEVEL", -30, 6, 0, "dB" },
+    { "sag", "SAG", 0, 3, 2, "" }, { "clean", "CLEAN UP", 0, 1, 1, "" },
+    { "woodlow", "LOW PLAYERS", 0, CHOIR, 0, "" }, { "woodmid", "MIDDLE PLAYERS", 0, CHOIR - 1, pk::alive::A_ALTO, "" }, { "woodtop", "TOP PLAYER", 0, CHOIR - 1, pk::alive::A_FLUTE, "" } };
 inline bool addedLater(int p) { return p == TAPE || p == SAG || p == CLEAN; }      /* a sound from before these stays without them */
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
@@ -70,8 +72,10 @@ public:
     int fingered(int i) const { return noteShown[i].load(); }           /* and the note its fingers hold, -1: none */
     juce::String userName() const { const juce::ScopedLock l(nameLock); return user; }
     void setUserName(const juce::String &n) { const juce::ScopedLock l(nameLock); user = n; }
+    float blown(int i) const { return groupShown[i].load(); }       /* how hard the players of one fader blow */
+    int wood(int group) const { return pkp::woodOf(group, value(pkp::WOODLOW + group)); }      /* who plays it: 0..7, CHOIR */
     float level(int i) const { return levelShown[i].load(); }      /* what comes out of each group, for the meters */
-    float passed() const { return juce::jmin(solo.guard.g, group.guard.g, juce::jmin(top.guard.g, choir.guard.g)) * guard.g; }      /* what the guards let through, 1: everything */
+    float passed() const { return juce::jmin(solo.guard.g, group.guard.g, juce::jmin(top.guard.g, choir.guard.g, deep.guard.g)) * guard.g; }      /* what the guards let through, 1: everything */
     double uiScale = 0.0;
     std::atomic<int> program { 0 }, soundInst { pk::alive::A_BASS };      /* the loaded sound, and the instrument it was made with */
     juce::AudioProcessorValueTreeState apvts;
@@ -81,12 +85,14 @@ private:
     void press(int note, float vel, int ch); void lift(int note);
     void play(int note, float vel, int ch); void stop(int note);
     void silence(); void choose(); void join(); void controls(); void render(float *, float *, int);
-    pk::alive::Players solo, group, top; pk::Engine choir; pk::Guard guard;
+    void seat(); pk::alive::Players solo, group, top, deep;      /* deep: the ENSEMBLE's low part when it is not the choir's */
+    int woodNow[pkp::NMIX] { pkp::CHOIR, pk::alive::A_ALTO, pk::alive::A_FLUTE };
+    pk::Engine choir; pk::Guard guard;
     struct Down { int note = 0; float vel = 0; int ch = 1; float away = 0; bool joined = false; };      /* away: how long the line has left it; joined: a flute of its own plays it (ensemble) */
     Down held[32]; int nheld = 0; bool pedal = false, waits[128] {}, isDown[128] {}; int soloNote = -1, instNow = 0; bool polyNow = false;
     float sinceTop = 1; float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, swell = 0, exprNow = 1; int untilControls = 0;
     juce::RangedAudioParameter *params[pkp::NPARAM] {}; std::atomic<float> *raw[pkp::NPARAM] {};
-    std::atomic<float> breathShown[8] {}, levelShown[pkp::NMIX] {}; float mix[pkp::NMIX] { 1, 1, 1 }, mixTo[pkp::NMIX] { 1, 1, 1 }, peak[pkp::NMIX] {}; pk::Tape tape; int quiet = 0; std::atomic<int> noteShown[8];
+    std::atomic<float> breathShown[8] {}, levelShown[pkp::NMIX] {}, groupShown[pkp::NMIX] {}; float mix[pkp::NMIX] { 1, 1, 1 }, mixTo[pkp::NMIX] { 1, 1, 1 }, peak[pkp::NMIX] {}; pk::Tape tape; int quiet = 0; std::atomic<int> noteShown[8];
     juce::CriticalSection nameLock; juce::String user; std::vector<float> L, R;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PustekuchenProcessor)
 };

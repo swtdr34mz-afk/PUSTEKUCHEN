@@ -1,6 +1,11 @@
 # Changes
 
 ## Unreleased
+- [minor] Pick your own woods for the ENSEMBLE: in the MIXER every fader has a name now, and arrows to choose who plays there. Bassoons below, cor anglais in the middle, oboe on top, or any other of the eight. Click the name for the whole list. Your choice is saved with the sound
+- Everybody stays seated: a melody no longer jumps between left and right, not in POLY, not in the ENSEMBLE and not from the walls of the room. Chords still spread out around the player
+- The ENSEMBLE has a stage: the low ones in the middle, the middle group a little to the left, the melody a little to the right
+- Big chords at the very top of the ENSEMBLE are no longer squeezed
+- DEEP CHOIR sounds exactly as before
 
 ## 1.4
 - The flying dandelion seeds no longer slow down the window (Windows above all): the pictures stay on the graphics card instead of being sent there again for every frame

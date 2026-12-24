@@ -16,13 +16,13 @@ struct Settings {
 };
 struct Player {
     Wind w; Rng r;
-    bool on = false, gate = false; int key = 60, inst = 0; float vel = .8f, breath = 0, env = 0, t = 0, tRel = 0, vph = 0, slow = 0, slowTo = 0, fast = 0, drift = 0, pan = 0, late = 0, det = 0, hz = 0, leg = 0, lvl = 0, lvlS = 0, tone1 = 0, tone2 = 0, wa = .3f;
+    bool on = false, gate = false; int key = 60, inst = 0; float vel = .8f, breath = 0, env = 0, t = 0, tRel = 0, vph = 0, slow = 0, slowTo = 0, fast = 0, drift = 0, pan = 0; double sat = 0; int seat = 0; float late = 0, det = 0, hz = 0, leg = 0, lvl = 0, lvlS = 0, tone1 = 0, tone2 = 0, wa = .3f;
     int tick = 0, ch = 1; uint32_t age = 0;
     float heavy = 0, held = 0, owe = 0, rise = 0, under = 0, cut = -1, low = 0; bool hold = false, leave = false;      /* SAG and CLEAN UP, as in alive.h; hold: it has not begun yet */
 };
 struct Engine {
     Settings s; Player v[NV]; Reverb rev; float sr = 48000; uint32_t clock = 0; float expr = 1; float blown[17], bend[17]{}, bendAll = 0; /* breath and bend of each finger (MPE channels 2-16) */ int still = 0; bool clean = false;
-    int c = 0; float dL[96]{}, dR[96]{}, h[47]; int dw = 0; Guard guard; int lowest = 999; Rng dice; float turn = .37f;
+    int c = 0; float dL[96]{}, dR[96]{}, h[47]; int dw = 0; Guard guard; int lowest = 999; Rng dice; float turn = .37f; bool seated = false; Seats seats; double now = 0;      /* seated: as in alive.h, only in the ENSEMBLE; DEEP CHOIR stands where it always stood */
     float next() { turn += .618034f + .08f * dice.bi(); turn -= std::floor(turn); return turn; } float roll() { return .5f + .5f * dice.bi(); }
     void prepare(float rate) {
         for (float &x : blown) x = 1;
@@ -45,7 +45,7 @@ struct Engine {
             if (!p) { p = &v[0]; for (auto &q : v) if ((q.gate ? 1e9f : 0) + (float)q.age < (p->gate ? 1e9f : 0) + (float)p->age) p = &q; }
             float pan = (float)((clock * 5 + n * 3) % 7) / 6 * 2 - 1;
             p->w.clear(); p->ch = ch; p->on = p->gate = true; p->key = key; p->inst = inst; p->vel = vel; p->t = 0; p->tRel = 0; p->env = 0; p->leg = 0; p->age = clock; p->tick = 0;
-            p->pan = pan * s.spread * .8f; p->late = n ? .012f + .03f * std::fabs(p->r.bi()) : 0; p->det = s.players > 1 ? p->r.bi() * 5 : 0; p->vph = p->r.bi() * .5f + .5f; p->tone1 = p->tone2 = 0;
+            p->seat = chair(v, p, now, .05); p->sat = now; p->pan = seated ? seats.pan(p->seat) : pan * s.spread * .8f; p->late = n ? .012f + .03f * std::fabs(p->r.bi()) : 0; p->det = s.players > 1 ? p->r.bi() * 5 : 0; p->vph = p->r.bi() * .5f + .5f; p->tone1 = p->tone2 = 0;
             p->w.t = TONES[inst]; p->w.key(1.6f * s.keys); p->heavy = s.sag; p->held = p->owe = p->rise = p->under = p->low = 0; p->cut = -1; p->hold = p->leave = false;
             if (s.sag > 0) { const float h = s.sag, weak = 1.25f - .5f * vel; p->late += h * (.002f + .070f * next()) * weak; p->rise = h * (.04f + .16f * roll()) * weak; p->under = h * (4 + 14 * roll()) * (roll() < .15f ? -.5f : 1.f); p->hold = true; }
             else step(*p, true);
@@ -85,7 +85,7 @@ struct Engine {
     }
     void render(float *L, float *R, int n) {
         bool any = false; for (auto &p : v) any |= p.on; if (any) still = 0; else if (still > (int)(sr * .4f)) { if (!clean) { rev.clear(); guard.clear(); clean = true; } std::fill(L, L + n, 0.f); std::fill(R, R + n, 0.f); return; }
-        clean = false;
+        clean = false; now += n / (double)sr;
         for (auto &p : v) if (p.on) { const float x = clampf((62 - (float)p.key) / 12, 0, 1), to = s.cleanUp > 0 && p.key > lowest ? s.cleanUp * (1 - std::pow(10.f, -.05f * 6.5f * x * x * (3 - 2 * x))) : 0.f; p.cut = p.cut < 0 ? to : p.cut + (to - p.cut) * std::min(1.f, (float)n / (.08f * sr)); }
         const float ground = Wind::a1p(420, sr * 2); rev.set(sr, s.size, .3f, .5f, .32f);
         for (int i = 0; i < n; ++i) {

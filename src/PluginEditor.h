@@ -37,7 +37,7 @@ public:
     void paint(juce::Graphics &) override;
     bool hitTest(int, int) override;
     void tick(float dt);
-    static constexpr int TOP = 246, BOTTOM = 472; static int x(int which) { return which == 0 ? 233 : which == 1 ? 700 : 1167; }
+    static constexpr int TOP = 246, BOTTOM = 452; static int x(int which) { return which == 0 ? 233 : which == 1 ? 700 : 1167; }
 private:
     float at() const; const int which; Panel &panel; float meter = 0, meterShown = -1;
 };
@@ -57,7 +57,9 @@ class Case : public juce::Component         /* the window: instruments, keys, li
 public:
     explicit Case(Panel &);
     void mixer(bool open); bool mixing() const { return mix; }      /* the ENSEMBLE's mixer in place of the open case */
-    static juce::Rectangle<int> tab() { return { 654, 543, 92, 24 }; }
+    static juce::Rectangle<int> tab() { return { 654, 545, 92, 24 }; }
+    static juce::Rectangle<int> plate(int group) { return juce::Rectangle<int>(232, 26).withCentre({ Fader::x(group), 511 }); }      /* who plays this fader: arrows, and a list */
+    void wood(int group, int player); void woods(int group);
     juce::OwnedArray<Fader> faders;
     void paint(juce::Graphics &) override;
     void mouseMove(const juce::MouseEvent &) override;
@@ -75,7 +77,7 @@ private:
     void draw(juce::Rectangle<int>);
     void blow(float dt, float breath);
     static void fingers(int inst, int note, bool closed[14]);
-    juce::Image hero[pkp::NMIX]; float heroLight[pkp::NMIX] { -1, -1, -1 };      /* the mixer's portraits, one instrument of each group */
+    juce::Image hero[pkp::NMIX]; int heroOf[pkp::NMIX] { -1, -1, -1 }, plateOver = -1; void faces(); float heroLight[pkp::NMIX] { -1, -1, -1 };      /* the mixer's portraits, who plays each group */
     void mixPaint(juce::Graphics &); void tabPaint(juce::Graphics &);
     bool mix = false, tabOver = false, tabThere = false; juce::Image deck;
     Panel &panel; Row row[ROWS]; pics::Rgb state[3]; std::vector<uint8_t> a, b, w; juce::Image out, seedPic[12], seedShade[12]; std::vector<Seed> seeds; float slow = 1.0f / 60;
