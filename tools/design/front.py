@@ -130,7 +130,7 @@ elif what=='knob':
     for k in (range(n) if len(sys.argv)<6 else map(int,sys.argv[5:])): e.rotation_euler[2]=math.radians(135-270*k/(n-1)); go(f'{out}/knob{k:02d}.png',spp)
 # ---- the mixer of the ENSEMBLE: it takes the place of the window (1400 x 576 units from 50,44); shared with src/PluginEditor.cpp
 elif what in('mixer','cap'):
-    MX=(233,700,1167); NAMES=('DEEP FLUTES','ALTO FLUTES','SOLO FLUTE'); Y0,Y1=246,472; W_=lambda x,y:(50+x,44+y)
+    MX=(233,700,1167); NAMES=('LOW','MIDDLE','TOP'); Y0,Y1=246,472; W_=lambda x,y:(50+x,44+y)
     if what=='mixer':
         q=U(750,332); slab(rr(*q,14.2,5.96,.13),[rr(*U(*W_(x,110)),3.84,1.44,.12,12) for x in MX]+[rr(*U(*W_(x,(Y0+Y1)/2)),.085,(Y1-Y0+44)/100,.042) for x in MX],-.3,.0,gren,.012); box(q[0],q[1],-.5,14.4,6.2,.05,gap,0)
         for x in MX:

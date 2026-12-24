@@ -5,9 +5,10 @@
 #include "room.h"
 namespace pk {
 struct Tape {
-    static constexpr int LAG = 96; float amt = 0, to = 0, sr = 48000, b[2][512]{}; int w = 0; double wow = 0, flut = 0; float slow = 0, slowTo = 0, move = 0; int step = 0; Rng r;
+    static constexpr int LAG = 96; float ease = 1;      /* how hot it is recorded: 1 for one player. Chords go on tape more quietly, else their notes grind against each other */
+    float amt = 0, to = 0, sr = 48000, b[2][512]{}; int w = 0; double wow = 0, flut = 0; float slow = 0, slowTo = 0, move = 0; int step = 0; Rng r;
     struct Ch { float e = 0, d = 0, x1 = 0, l1 = 0, l2 = 0, z1 = 0, z2 = 0; } c[2]; float ke = 0, kl = 0, B0 = 1, B1 = 0, B2 = 0, A1 = 0, A2 = 0;
-    void prepare(float x) { *this = Tape(); sr = x; ke = 1 - std::exp(-TAU * 2600 / sr); set(0); amt = to; tune(); }
+    void prepare(float x) { const float was = ease; *this = Tape(); ease = was; sr = x; ke = 1 - std::exp(-TAU * 2600 / sr); set(0); amt = to; tune(); }
     void set(float a) { to = clampf(a, 0, 1); }
     void tune() {      /* the reading head: a small, wide bump at 90 Hz and a soft top */
         kl = 1 - std::exp(-TAU * std::min(.45f * sr, 21000 * std::exp(-1.35f * std::sqrt(amt))) / sr);
@@ -21,7 +22,7 @@ struct Tape {
         for (int k = 0; k < 2; ++k) {
             float x; if (amt == 0) x = b[k][(w - LAG) & 511]; else { const float d = LAG + drift; const int i = (int)d; const float f = d - (float)i; auto at = [&](int n) { return b[k][(w - n) & 511]; }; const float a = at(i - 1), m = at(i), n = at(i + 1), z = at(i + 2); x = m + .5f * f * (n - a + f * (2 * a - 5 * m + 4 * n - z + f * (3 * (m - n) + z - a))); }
             auto &q = c[k]; if (amt > 0) {
-                const float g = 1 + 3.2f * amt, lift = 1.1f * amt; q.e += ke * (x - q.e); const float bias = .05f * amt, y = (x + lift * (x - q.e)) * g;      /* written: treble louder, a trace of bias */
+                const float g = (1 + 3.2f * amt) * ease, lift = 1.1f * amt; q.e += ke * (x - q.e); const float bias = .05f * amt, y = (x + lift * (x - q.e)) * g;      /* written: treble louder, a trace of bias */
                 const float dx = y - q.x1; float s = std::fabs(dx) > 1e-3f ? (logcosh(y + bias) - logcosh(q.x1 + bias)) / dx : std::tanh(.5f * (y + q.x1) + bias); q.x1 = y; s = (s - std::tanh(bias)) / g;      /* (the mean of the curve between two samples: no aliasing) */
                 /* read: the exact reverse of the lift. s = u + lift (u - low), low += ke (u - low)  ->  u */
                 const float keep = lift * (1 - ke), u = (s + keep * q.d) / (1 + keep); q.d += ke * (u - q.d);

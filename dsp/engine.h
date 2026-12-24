@@ -6,13 +6,15 @@
 namespace pk
 {
 #include "tuning.inc"
+/* where a player sits, -1 left .. 1 right: the same key always in the same place, its neighbours beside it */
+struct Seat { float centre = 0, perOctave = .45f, key = 57, most = .65f; float at(float k) const { return clampf(centre + clampf((k - key) / 12 * perOctave, -most, most), -.85f, .85f); } };
 constexpr int NV = 10, CR = 32;   /* control step, at the tube's rate (2x) */
 struct Settings {
     int inst = BASS;
     float air = .5f, vib = .5f, vibHz = 4.7f, tongue = .5f, keys = .4f, warm = .4f, life = .5f, spread = .5f;
     float room = .28f, size = .42f, volume = .8f, dyn = -1;   /* dyn < 0: velocity */
     float sag = 0, cleanUp = 0;
-    int players = 1; bool mono = false;
+    int players = 1; bool mono = false, seated = false; Seat seat;      /* seated: fixed places (ENSEMBLE); else each note takes the next one (DEEP CHOIR: its sound never changes) */
 };
 struct Player {
     Wind w; Rng r;
@@ -45,7 +47,7 @@ struct Engine {
             if (!p) { p = &v[0]; for (auto &q : v) if ((q.gate ? 1e9f : 0) + (float)q.age < (p->gate ? 1e9f : 0) + (float)p->age) p = &q; }
             float pan = (float)((clock * 5 + n * 3) % 7) / 6 * 2 - 1;
             p->w.clear(); p->ch = ch; p->on = p->gate = true; p->key = key; p->inst = inst; p->vel = vel; p->t = 0; p->tRel = 0; p->env = 0; p->leg = 0; p->age = clock; p->tick = 0;
-            p->pan = pan * s.spread * .8f; p->late = n ? .012f + .03f * std::fabs(p->r.bi()) : 0; p->det = s.players > 1 ? p->r.bi() * 5 : 0; p->vph = p->r.bi() * .5f + .5f; p->tone1 = p->tone2 = 0;
+            p->pan = s.seated ? s.seat.at((float)key) : pan * s.spread * .8f; p->late = n ? .012f + .03f * std::fabs(p->r.bi()) : 0; p->det = s.players > 1 ? p->r.bi() * 5 : 0; p->vph = p->r.bi() * .5f + .5f; p->tone1 = p->tone2 = 0;
             p->w.t = TONES[inst]; p->w.key(1.6f * s.keys); p->heavy = s.sag; p->held = p->owe = p->rise = p->under = p->low = 0; p->cut = -1; p->hold = p->leave = false;
             if (s.sag > 0) { const float h = s.sag, weak = 1.25f - .5f * vel; p->late += h * (.002f + .070f * next()) * weak; p->rise = h * (.04f + .16f * roll()) * weak; p->under = h * (4 + 14 * roll()) * (roll() < .15f ? -.5f : 1.f); p->hold = true; }
             else step(*p, true);

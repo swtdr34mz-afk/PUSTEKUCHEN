@@ -38,8 +38,15 @@
 - MIXER of the ENSEMBLE: `Case::mixer`, three rendered portraits (`winds.py hero`; cut-outs of the case were rejected as pixelated), `Fader`; gains per group in `render()`. Pictures: `front.py mixer|cap`, `parts.py`.
 - Portraits, TAPE, mixer, SAG and CL are approved.
 
+## New, sound approved, waits for the word to release (branch `feature/ensemble-cast`, labels test + hold)
+- Cast: parameters `castlow/castmid/casttop`; `deep` (a third group of `Players`) plays the low part when it is not the DEEP FLUTES of the choir. Portraits: `winds.py hero NAME`, the name bar in the frame opens the menu (`Case::cast`).
+- Places: `Seat` (engine.h), set in `sit()`. DEEP CHOIR compared bit for bit with 1.4: the same.
+- Words: homepage branch `pustekuchen-cast` with the manual, its picture and the card: ready, merge with the release.
+- TAPE ground chords (heard by ear, up to 8 % distortion): `Tape::ease`, .4 for POLY and the groups, 1 for SOLO; test "a loud chord on tape stays clean".
+- Not built, an idea of the wish: TUTTI, all eight together.
+
 ## Open
-- 1.4 is out and complete (24.12.2026: Windows, Mac, Linux, card with the new picture, manual, Discord). No open PR. Changes on a new branch from `main`, notes under `## Unreleased`.
+- 1.4 is out and complete (24.12.2026: Windows, Mac, Linux, card with the new picture, manual, Discord). Changes on a new branch from `main`, notes under `## Unreleased`.
 - Homepage issue #355 (seeds slowed the window, reported from Linux): fixed in 1.4, waits for the answer of the user. Belongs to the bug chat.
 - CPU round (homepage `tools/cpu/STATUS.md`): this plugin is still "open" there, listed with v1.3; 1.4 already draws much faster, so measure before changing anything.
 - After a change of the panel: new pictures for the manual and the card (homepage, `tools/manuals/crops/pustekuchen.json`).
