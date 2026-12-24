@@ -8,7 +8,7 @@ namespace al = pk::alive;
 juce::String pkp::shownAs(int p, float v)
 {
     if (p == INST) return instName(juce::jlimit(0, NINSTR - 1, juce::roundToInt(v)));
-    if (p >= WOODLOW && p <= WOODTOP) return instName(woodOf(p - WOODLOW, v));
+    if (p >= WOODLOW && p <= WOODTOP) { const int i = woodOf(p - WOODLOW, v); return i == CHOIR ? "DEEP FLUTES" : instName(i); }
     if (p == MODE) return v > .5f ? "POLY" : "SOLO";
     if (p == MPE || p == CLEAN) return v > .5f ? "ON" : "OFF";
     if (p == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }

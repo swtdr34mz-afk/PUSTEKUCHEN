@@ -207,13 +207,14 @@ void Case::mixPaint(juce::Graphics &g)
 void Case::mouseMove(const juce::MouseEvent &e)
 {
     const bool t = tabThere && tab().contains(e.getPosition()); if (t != tabOver) { tabOver = t; repaint(tab().expanded(4)); }
-    int over = -1; if (mix) for (int f = 0; f < NMIX; f++) if (plate(f).contains(e.getPosition())) over = f;
+    int over = -1; if (mix) for (int f = 0; f < NMIX; f++) if (plate(f).contains(e.getPosition()) || juce::Rectangle<int>(382, 142).withCentre({ Fader::x(f), 110 }).contains(e.getPosition())) over = f;
     if (over != plateOver) { for (int f : { over, plateOver }) if (f >= 0) repaint(plate(f)); plateOver = over; }
     if (t || mix) { hover = -1; setMouseCursor(t || over >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); return; }
     const int h = who(e.getPosition()); if (h != hover) { hover = h; setMouseCursor(h >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); if (h >= 0) panel.say(instName(h), 900); } }
 void Case::mouseExit(const juce::MouseEvent &) { hover = -1; if (plateOver >= 0) { repaint(plate(plateOver)); plateOver = -1; } if (tabOver) { tabOver = false; repaint(tab().expanded(4)); } }
 void Case::mouseDown(const juce::MouseEvent &e) { if (tabThere && tab().contains(e.getPosition())) { mixer(!mix); return; }
-    if (mix) { for (int f = 0; f < NMIX; f++) if (const auto r = plate(f); r.contains(e.getPosition())) { const int x = e.x - r.getX(), now = juce::roundToInt(panel.proc.value(WOODLOW + f)); if (e.mods.isPopupMenu()) swtd::MidiLearn::showMenuFor(*this, panel.proc.param(WOODLOW + f)); else if (x < 32) wood(f, now - 1); else if (x >= r.getWidth() - 32) wood(f, now + 1); else woods(f); } return; }
+    if (mix) { for (int f = 0; f < NMIX; f++) if (const auto r = plate(f); r.contains(e.getPosition())) { const int x = e.x - r.getX(), now = juce::roundToInt(panel.proc.value(WOODLOW + f)); if (e.mods.isPopupMenu()) swtd::MidiLearn::showMenuFor(*this, panel.proc.param(WOODLOW + f)); else if (x < 32) wood(f, now - 1); else if (x >= r.getWidth() - 32) wood(f, now + 1); else woods(f); }
+        else if (juce::Rectangle<int>(382, 142).withCentre({ Fader::x(f), 110 }).contains(e.getPosition())) { if (e.mods.isPopupMenu()) swtd::MidiLearn::showMenuFor(*this, panel.proc.param(WOODLOW + f)); else woods(f); } return; }
     if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(INST)); return; } if (const int i = who(e.getPosition()); i >= 0) panel.choose(i); }
 void Case::blow(float dt, float breath)
 {
