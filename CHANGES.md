@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Microtuning: it plays in the scale of M1CR0 or any other MTS-ESP master in your project, every key and every sound. Held notes follow when the scale changes <!-- no-announce -->
 
 ## 1.6
 - The room stays calm: its reflections no longer throw a melody from left to right, in SOLO, POLY and ENSEMBLE. The shimmer is as wide as before, the deep part stays in the middle

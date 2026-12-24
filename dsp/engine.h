@@ -23,7 +23,7 @@ struct Player {
     float heavy = 0, held = 0, owe = 0, rise = 0, under = 0, cut = -1, low = 0; bool hold = false, leave = false;      /* SAG and CLEAN UP, as in alive.h; hold: it has not begun yet */
 };
 struct Engine {
-    Settings s; Player v[NV]; Reverb rev; float sr = 48000; uint32_t clock = 0; float expr = 1; float blown[17], bend[17]{}, bendAll = 0; /* breath and bend of each finger (MPE channels 2-16) */ int still = 0; bool clean = false;
+    Settings s; Player v[NV]; Reverb rev; float sr = 48000; uint32_t clock = 0; float expr = 1; float blown[17], bend[17]{}, bendAll = 0; const float *tuned = nullptr; /* the scale of the session (MTS-ESP), semitones for each key; breath and bend of each finger (MPE channels 2-16) */ int still = 0; bool clean = false;
     int c = 0; float dL[96]{}, dR[96]{}, h[47]; int dw = 0; Guard guard; int lowest = 999; Rng dice; float turn = .37f;
     float next() { turn += .618034f + .08f * dice.bi(); turn -= std::floor(turn); return turn; } float roll() { return .5f + .5f * dice.bi(); }
     void prepare(float rate) {
@@ -54,7 +54,7 @@ struct Engine {
         } }
     void noteOff(int key, int inst = -1) { for (auto &p : v) if (p.on && p.gate && p.key == key && (inst < 0 || p.inst == inst)) { const float need = p.heavy > 0 ? 1.3f * p.rise + .06f : 0.f; if (p.leave) continue; if (p.hold || p.t < need) { p.leave = true; p.owe = std::max(p.hold ? p.held : 0.f, need - p.t); } else { p.gate = false; p.tRel = 0; } } }
     void step(Player &p, bool first) {
-        const float dt = CR / (sr * 2); const bool reed = p.w.t.reed; const float key = clampf((float)p.key + bendAll + (p.ch > 1 ? bend[p.ch] : 0.f), 24, 96); float f = mtof(key);
+        const float dt = CR / (sr * 2); const bool reed = p.w.t.reed; const float key = clampf((float)p.key + (tuned ? tuned[p.key & 127] : 0.f) + bendAll + (p.ch > 1 ? bend[p.ch] : 0.f), 24, 96); float f = mtof(key);
         if (p.hold && !p.gate) { p.on = false; return; } if (p.late > 0) { p.late -= dt; p.held += dt; if (p.late > 0) return; } p.hold = false; if (p.leave && (p.owe -= dt) <= 0) { p.leave = p.gate = false; p.tRel = 0; }
         p.t += dt;
         /* breath: low notes need longer to speak; a soft start swells, a tongued one bursts */
