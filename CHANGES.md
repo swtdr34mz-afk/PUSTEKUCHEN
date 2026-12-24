@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.6
 - The room stays calm: its reflections no longer throw a melody from left to right, in SOLO, POLY and ENSEMBLE. The shimmer is as wide as before, the deep part stays in the middle
 - Big chords at the top of the ENSEMBLE open up, they are no longer squeezed. The same for a chosen instrument at the bottom
 - DEEP CHOIR sounds exactly as before
