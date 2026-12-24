@@ -39,7 +39,7 @@ bool PustekuchenProcessor::isBusesLayoutSupported(const BusesLayout &l) const { 
 void PustekuchenProcessor::prepareToPlay(double sr, int block)
 {
     solo = al::Players(); group = al::Players(); top = al::Players(); deep = al::Players(); choir = pk::Engine();
-    solo.prepare((float)sr); group.prepare((float)sr); top.prepare((float)sr); deep.prepare((float)sr); choir.prepare((float)sr); solo.s.mono = true; group.s.mono = top.s.mono = deep.s.mono = false;
+    solo.prepare((float)sr); group.prepare((float)sr); top.prepare((float)sr); deep.prepare((float)sr); top.guard.ceil = deep.guard.ceil = 1.1f;      /* (chords add up in these two; the last guard still watches the sum) */ choir.prepare((float)sr); solo.s.mono = true; group.s.mono = top.s.mono = deep.s.mono = false;
     choir.s.volume = .33f; choir.s.spread = .9f; { uint32_t x = 0x2f6e2b1u; for (auto *q : { &solo, &group, &top }) { q->dice.s = x += 0x9e3779b9u; q->turn = (float)(x >> 24) / 256.f; } choir.dice.s = x += 0x9e3779b9u; deep.dice.s = x += 0x9e3779b9u; deep.turn = (float)(x >> 24) / 256.f; }
     nheld = 0; soloNote = -1; pedal = false; std::fill(std::begin(waits), std::end(waits), false); std::fill(std::begin(isDown), std::end(isDown), false);
     cc2 = cc11 = 1; wheel = press1 = 0; swell = 0; guard.prepare((float)sr, .74f); untilControls = 0; vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f);
