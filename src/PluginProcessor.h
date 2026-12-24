@@ -75,6 +75,7 @@ public:
     int cast(int part) const { return juce::jlimit(0, (int)pkp::DEF[pkp::CASTLOW + part].hi, juce::roundToInt(value(pkp::CASTLOW + part))); }      /* who plays this part of the ENSEMBLE */
     float blown(int part) const { return blownShown[part].load(); }      /* and how hard */
     float level(int i) const { return levelShown[i].load(); }      /* what comes out of each group, for the meters */
+    float heat() const { return tape.ease; }      /* how hot the tape is recorded */
     float passed() const { return juce::jmin(solo.guard.g, group.guard.g, juce::jmin(top.guard.g, choir.guard.g, deep.guard.g)) * guard.g; }      /* what the guards let through, 1: everything */
     double uiScale = 0.0;
     std::atomic<int> program { 0 }, soundInst { pk::alive::A_BASS };      /* the loaded sound, and the instrument it was made with */

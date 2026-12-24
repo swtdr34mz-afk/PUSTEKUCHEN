@@ -3,6 +3,7 @@
 ## Unreleased
 - ENSEMBLE: choose who plays. Click a picture in the MIXER and put any of the eight instruments on the low, the middle or the top part, for example a bassoon at the bottom. The choice is saved with the sound
 - ENSEMBLE stands still in the stereo picture: every key has its fixed place, notes no longer jump from side to side. The same in POLY
+- Fixed: with TAPE on, chords with a melody on top sounded slightly overdriven, most of all in ENSEMBLE. Chords go on tape more quietly now; a single player sounds as before
 - The three faders are called LOW, MIDDLE and TOP now
 - DEEP CHOIR sounds exactly as before
 

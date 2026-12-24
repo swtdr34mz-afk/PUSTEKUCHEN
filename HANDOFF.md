@@ -42,6 +42,7 @@
 - Cast: parameters `castlow/castmid/casttop`; `deep` (a third group of `Players`) plays the low part when it is not the DEEP FLUTES of the choir. Portraits: `winds.py hero NAME`, the name bar in the frame opens the menu (`Case::cast`).
 - Places: `Seat` (engine.h), set in `sit()`. DEEP CHOIR compared bit for bit with 1.4: the same.
 - Words: homepage branch `pustekuchen-cast` (merge with the release; the manual's page and the mixer picture still have to be made anew).
+- TAPE ground chords (heard by ear, up to 8 % distortion): `Tape::ease`, .4 for POLY and the groups, 1 for SOLO; test "a loud chord on tape stays clean".
 - Not built, an idea of the wish: TUTTI, all eight together.
 
 ## Open

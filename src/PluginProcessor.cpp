@@ -78,7 +78,7 @@ void PustekuchenProcessor::choose()
  * ENSEMBLE: the low part across the back, the middle on the left, the line in front, what is held beside it on the right */
 void PustekuchenProcessor::sit()
 {
-    const bool all = instNow == ENSEMBLE; choir.s.seated = all; choir.s.seat = { .10f, .50f, 45, .55f }; deep.s.seat = choir.s.seat;
+    const bool all = instNow == ENSEMBLE; tape.ease = instNow >= CHOIR || polyNow ? .4f : 1.f; choir.s.seated = all; choir.s.seat = { .10f, .50f, 45, .55f }; deep.s.seat = choir.s.seat;
     group.s.seat = all ? pk::Seat { -.32f, .45f, 62, .25f } : pk::Seat(); top.s.seat = { .30f, .30f, 74, .35f };
 }
 void PustekuchenProcessor::silence() { solo.allOff(); group.allOff(); top.allOff(); deep.allOff(); for (auto &p : choir.v) p.gate = false; nheld = 0; soloNote = -1; std::fill(std::begin(waits), std::end(waits), false); std::fill(std::begin(isDown), std::end(isDown), false); }
