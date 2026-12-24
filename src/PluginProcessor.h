@@ -6,6 +6,7 @@
 #include "alive.h"
 #include "tape.h"
 #include "SwtdMidiLearn.h"
+#include "SwtdTuning.h"
 
 namespace pkp {
 enum Param { INST, MODE, AIR, LIFE, VIB, RATE, SLIDE, INHALE, WARM, ROOM, SIZE, VOL, MPE, TAPE, MIXDEEP, MIXALTO, MIXSOLO, SAG, CLEAN, CASTLOW, CASTMID, CASTTOP, NPARAM };      /* (new ones at the end) */
@@ -81,6 +82,7 @@ public:
     std::atomic<int> program { 0 }, soundInst { pk::alive::A_BASS };      /* the loaded sound, and the instrument it was made with */
     juce::AudioProcessorValueTreeState apvts;
 private:
+    swtd::Tuning tuning;                                                /* M1CR0 or another MTS-ESP master sets the scale */
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     void handle(const juce::MidiMessage &);
     void press(int note, float vel, int ch); void lift(int note);

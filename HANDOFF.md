@@ -54,3 +54,5 @@
 - CPU round (homepage `tools/cpu/STATUS.md`): this plugin is still "open" there, listed with v1.3; 1.4 already draws much faster, so measure before changing anything.
 - After a change of the panel: new pictures for the manual and the card (homepage, `tools/manuals/crops/pustekuchen.json`).
 - Not checked by hand: a real MPE keyboard, a DAW, Mac.
+
+- MTS-ESP (24.12.2026): `swtd::Tuning tuning` in the processor, the engines read `tuned[key]` in semitones all the time. Check: target `TuningTest` (`-DSWTD_STANDARD=ON`, needs /usr/local/lib/libMTS.so, see build.yml). Not checked by hand: M1CR0 and this plugin together in a DAW.
