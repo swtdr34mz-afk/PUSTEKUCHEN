@@ -30,7 +30,7 @@ inline juce::String save(PustekuchenProcessor &p, juce::String name, const juce:
 inline bool load(PustekuchenProcessor &p, const juce::String &name)
 {
     const auto x = juce::parseXML(file(name)); if (x == nullptr || !x->hasTagName("PUSTEKUCHEN")) return false;
-    for (int i = 0; i < pkp::NPARAM; i++) if (pkp::ofTheSound(i)) { auto *q = p.param(i); double v = x->getDoubleAttribute(pkp::DEF[i].id, pkp::DEF[i].def); if (!std::isfinite(v)) v = pkp::DEF[i].def; q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(pkp::DEF[i].lo, pkp::DEF[i].hi, (float)v))); }
+    for (int i = 0; i < pkp::NPARAM; i++) if (pkp::ofTheSound(i)) { auto *q = p.param(i); double v = x->getDoubleAttribute(pkp::DEF[i].id, pkp::addedLater(i) ? 0.0 : (double)pkp::DEF[i].def); if (!std::isfinite(v)) v = pkp::DEF[i].def; q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(pkp::DEF[i].lo, pkp::DEF[i].hi, (float)v))); }
     p.setUserName(name); p.soundInst = juce::roundToInt(p.value(pkp::INST)); return true;
 }
 }

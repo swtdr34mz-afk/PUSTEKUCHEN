@@ -50,7 +50,7 @@ def knob(x,y,v=0,par=None):
 # ---- the layout (panel units), shared with src/PluginEditor.cpp
 YK=818; PX=lambda i:round(50+1400/12*(i+.5))
 KN_=[('SLIDE',1),('AIR',2),('LIFE',3),('INHALE',4),('VIBRATO',5),('RATE',6),('WARM',7),('ROOM',8),('SIZE',9),('TAPE',10),('VOLUME',11)]
-PEARLS=[(74,776),(74,820),(74,864),(372,661),(1070,661)]      # SOLO, POLY, MPE, DEEP CHOIR, ENSEMBLE
+PEARLS=[(74,776),(74,820),(74,864),(372,661),(1078,661),(536,661),(921,661)]      # SOLO, POLY, MPE, DEEP CHOIR, ENSEMBLE, SAG, CL
 def ticks(x,y,n=11,m=silver):
     for k in range(n):
         a=math.radians(225-270*k/(n-1)); q=U(x,y); L=.055 if k in (0,n//2,n-1) else .032; r=KN*1.24+L/2
@@ -71,7 +71,7 @@ def panel():
     bm.to_mesh(me); bm.free(); link(me,'velvet',velvet,smooth=True)
     for x,w in ((192,2.60),(1290,3.22)):
         q=U(x,661); slab(rr(*q,w,.48,.09),[rr(*q,w-.18,.32,.05)],.05,.19,chrome,.025); box(q[0],q[1],.06,w-.14,.36,.05,gap,0)
-    text('Pustekuchen',756,660,.13,.62,'Yellowtail-Regular',gold,ext=.022,bev=.012)
+    text('Pustekuchen',727,660,.13,.62,'Yellowtail-Regular',gold,ext=.022,bev=.012)
     # the deck
     slab(prect(x0,692,x1-x0,262,.10),[],-.2,.0,gren,.03)
     a=U(47,705); b=U(1453,941)      # an inlaid line of silver, as on a jewel case
@@ -87,7 +87,8 @@ def panel():
     for o in C.sc.objects:
         if o.name[:1] in 'zl' and abs(o.location.y-U(0,661)[1])<.01: o.location.z=.05
     [text(t,102,y,.004,.17,'Barlow-Bold',silver,'LEFT',1.02) for t,y in (('SOLO',776),('POLY',820),('MPE',864))]
-    text('DEEP CHOIR',398,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('ENSEMBLE',1044,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
+    text('DEEP CHOIR',398,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('ENSEMBLE',1052,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
+    text('SAG',562,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('CL',895,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
 def lights():
     world((.10,.095,.09),.35); room=set(bpy.data.objects)
     area((-7,7,8),(0,0,0),5,2.4,700,(1,.94,.86)); area((8,5,5),(2,-1,0),3,6,40,(1,.92,.84)); area((-13,-3,3),(0,-2,0),3,8,300,(1,.88,.74)); area((0,-13,4),(0,-2,0),14,2,170,(1,.80,.60)); o=area((-3,-1,14),(-1,-1.5,0),10,6,300,(1,.93,.85)); o.visible_glossy=False

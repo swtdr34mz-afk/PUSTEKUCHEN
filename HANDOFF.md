@@ -34,8 +34,9 @@
 
 ## New after 1.3 (branch `feature/tape-mixer`, built on `fix/seeds-slow`: 64-124 ms a picture before, 5-13 ms now, measured on Windows)
 - TAPE (`dsp/tape.h`, from HEILIGS BLECHLE): .4 in INIT, ENSEMBLE, BASSOON; 0 in DEEP CHOIR (its sound never changes) and in projects from before.
+- SAG (OFF/LIGHT/MEDIUM/HEAVY) and CL in both engines (`heavy`, `wait`, `rise`, `cut` in `alive.h` / `engine.h`): MEDIUM and on in INIT, ENSEMBLE, BASSOON; off in DEEP CHOIR and in projects and sounds from before (`addedLater`). Off is bit for bit the old sound. A key let go early still speaks (`owe`). Part of the sound, not remembered on the computer.
 - MIXER of the ENSEMBLE: `Case::mixer`, three rendered portraits (`winds.py hero`; cut-outs of the case were rejected as pixelated), `Fader`; gains per group in `render()`. Pictures: `front.py mixer|cap`, `parts.py`.
-- The three portraits are approved. Open: the owner has not judged TAPE and the mixer by ear yet, then take off `test` and `hold`.
+- The three portraits are approved. Open: the owner has not judged TAPE, the mixer, SAG and CL by ear yet, then take off `test` and `hold`.
 - Words come from the homepage branch `pustekuchen-tape` (merge it with the release).
 
 ## Open

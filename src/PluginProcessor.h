@@ -8,7 +8,7 @@
 #include "SwtdMidiLearn.h"
 
 namespace pkp {
-enum Param { INST, MODE, AIR, LIFE, VIB, RATE, SLIDE, INHALE, WARM, ROOM, SIZE, VOL, MPE, TAPE, MIXDEEP, MIXALTO, MIXSOLO, NPARAM };      /* (new ones at the end) */
+enum Param { INST, MODE, AIR, LIFE, VIB, RATE, SLIDE, INHALE, WARM, ROOM, SIZE, VOL, MPE, TAPE, MIXDEEP, MIXALTO, MIXSOLO, SAG, CLEAN, NPARAM };      /* (new ones at the end) */
 constexpr int NMIX = 3;      /* the faders of the ENSEMBLE: the deep flutes of the choir, the alto flutes, the flute(s) on top */
 inline int rowOf(int fader) { static const int R[NMIX] = { pk::alive::A_CONTRA, pk::alive::A_ALTO, pk::alive::A_FLUTE }; return R[fader]; }
 /* 0..7 the players (alive.h), then two groups: DEEP CHOIR (the tube engine, contrabass to alto over the keyboard) and
@@ -23,14 +23,16 @@ inline const Def DEF[NPARAM] = {
     { "air", "AIR", 0, 1, .55f, "" }, { "life", "LIFE", 0, 1, .5f, "" }, { "vib", "VIBRATO", 0, 1, .55f, "" }, { "rate", "RATE", 3, 7, 4.9f, "Hz" },
     { "slide", "SLIDE", 0, 1, 0, "" }, { "inhale", "INHALE", 0, 1, .4f, "" }, { "warm", "WARM", 0, 1, .5f, "" },
     { "room", "ROOM", 0, 1, .3f, "" }, { "size", "SIZE", 0, 1, .46f, "" }, { "vol", "VOLUME", -30, 12, 0, "dB" }, { "mpe", "MPE", 0, 1, 1, "" },
-    { "tape", "TAPE", 0, 1, .4f, "" }, { "mixdeep", "DEEP FLUTES", -30, 6, 0, "dB" }, { "mixalto", "ALTO FLUTES", -30, 6, 0, "dB" }, { "mixsolo", "SOLO FLUTE", -30, 6, 0, "dB" } };
+    { "tape", "TAPE", 0, 1, .4f, "" }, { "mixdeep", "DEEP FLUTES", -30, 6, 0, "dB" }, { "mixalto", "ALTO FLUTES", -30, 6, 0, "dB" }, { "mixsolo", "SOLO FLUTE", -30, 6, 0, "dB" },
+    { "sag", "SAG", 0, 3, 2, "" }, { "clean", "CLEAN UP", 0, 1, 1, "" } };
+inline bool addedLater(int p) { return p == TAPE || p == SAG || p == CLEAN; }      /* a sound from before these stays without them */
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
 inline const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> p {
         { "INIT", {} },
-        { "DEEP CHOIR", { { INST, CHOIR }, { MODE, 1 }, { VIB, .3f }, { LIFE, .7f }, { ROOM, .42f }, { SIZE, .58f }, { WARM, .4f }, { TAPE, 0 } } },
+        { "DEEP CHOIR", { { INST, CHOIR }, { MODE, 1 }, { VIB, .3f }, { LIFE, .7f }, { ROOM, .42f }, { SIZE, .58f }, { WARM, .4f }, { TAPE, 0 }, { SAG, 0 }, { CLEAN, 0 } } },
         { "ENSEMBLE", { { INST, ENSEMBLE }, { MODE, 1 }, { VIB, .4f }, { LIFE, .6f }, { ROOM, .40f }, { SIZE, .56f }, { WARM, .4f } } },
         { "BASSOON", { { INST, pk::alive::A_BASSOON }, { VIB, .35f } } } };
     return p;
