@@ -75,7 +75,9 @@ private:
     void draw(juce::Rectangle<int>);
     void blow(float dt, float breath);
     static void fingers(int inst, int note, bool closed[14]);
-    juce::Image hero[pkp::NMIX]; float heroLight[pkp::NMIX] { -1, -1, -1 };      /* the mixer's portraits, one instrument of each group */
+    void cast(int part);      /* the menu: who plays this part */
+    static constexpr int BAR = 30; static juce::Rectangle<int> portrait(int part) { return juce::Rectangle<int>(382, 142).withCentre({ Fader::x(part), 110 }); } static juce::Rectangle<int> plate(int part) { return portrait(part).removeFromBottom(BAR); }
+    juce::Image hero[pkp::CHOIR]; int shown[pkp::NMIX] { -1, -1, -1 }, over = -1; float heroLight[pkp::NMIX] { -1, -1, -1 };      /* the mixer's portraits, one instrument of each group */
     void mixPaint(juce::Graphics &); void tabPaint(juce::Graphics &);
     bool mix = false, tabOver = false, tabThere = false; juce::Image deck;
     Panel &panel; Row row[ROWS]; pics::Rgb state[3]; std::vector<uint8_t> a, b, w; juce::Image out, seedPic[12], seedShade[12]; std::vector<Seed> seeds; float slow = 1.0f / 60;

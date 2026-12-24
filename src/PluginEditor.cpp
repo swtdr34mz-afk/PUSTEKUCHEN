@@ -168,7 +168,7 @@ Case::Case(Panel &p) : panel(p) { setOpaque(true); for (int i = 0; i < NMIX; i++
 void Case::mixer(bool open)
 {
     if (open == mix) return; mix = open; for (auto *f : faders) f->setVisible(open); hover = -1;
-    if (open && !hero[0].isValid()) { const char *n[NMIX] = { "hero_deep_jpg", "hero_alto_jpg", "hero_solo_jpg" }; for (int f = 0; f < NMIX; f++) hero[f] = pics::finished(pics::load(n[f])); }
+over = -1; for (int &q : shown) q = -1;      /* (the pictures are fetched when they are needed: `step`) */
     repaint();
 }
 void Case::tabPaint(juce::Graphics &g)      /* the way into the mixer and back */
@@ -180,17 +180,29 @@ void Case::mixPaint(juce::Graphics &g)
 {
     g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1.0f); g.drawImage(deck, getLocalBounds().toFloat()); const auto clip = g.getClipBounds().toFloat();
     for (int f = 0; f < NMIX; f++) {
-        const auto r = juce::Rectangle<float>(382, 142).withCentre({ (float)Fader::x(f), 110 }); if (!clip.intersects(r) || !hero[f].isValid()) continue;
-        juce::Graphics::ScopedSaveState s(g); juce::Path in; in.addRoundedRectangle(r, 11); g.reduceClipRegion(in); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.drawImage(hero[f], r, juce::RectanglePlacement::fillDestination); g.setColour(juce::Colours::black.withAlpha(0.34f * (1 - juce::jmax(0.0f, heroLight[f])))); g.fillRect(r);      /* brighter as it is blown */
+        const auto r = juce::Rectangle<float>(382, 142).withCentre({ (float)Fader::x(f), 110 }); if (!clip.intersects(r) || shown[f] < 0) continue; const auto &face = hero[shown[f] == FLUTES ? (int)pk::alive::A_CONTRA : shown[f]]; if (!face.isValid()) continue;
+        { juce::Graphics::ScopedSaveState s(g); juce::Path in; in.addRoundedRectangle(r, 11); g.reduceClipRegion(in); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.drawImage(face, r.withTrimmedBottom(BAR), juce::RectanglePlacement::fillDestination); g.setColour(juce::Colours::black.withAlpha(0.34f * (1 - juce::jmax(0.0f, heroLight[f])))); g.fillRect(r.withTrimmedBottom(BAR));      /* brighter as it is blown */
+        const auto t = plate(f).toFloat(); g.setColour(Colour(0xff0b0f0e)); g.fillRect(t); g.setColour(AMBER.withAlpha(over == f ? 0.95f : 0.5f)); g.fillRect(t.withHeight(1.2f));      /* the bar below it: who plays */
         for (int i = 0; i < 7; i++) { g.setColour(juce::Colours::black.withAlpha(0.42f - 0.06f * (float)i)); g.drawRoundedRectangle(r.reduced((float)i * 1.6f), 11, 1.8f); } }      /* the frame's shadow */
+        const auto t = plate(f).toFloat();
+        g.setColour(INK); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(16).withExtraKerningFactor(0.12f)); g.drawText(castName(shown[f]), t.withTrimmedBottom(2), juce::Justification::centred, false);
+        juce::Path v; const float vx = t.getRight() - 22, vy = t.getCentreY() - 1; v.addTriangle(vx - 4.5f, vy - 2.6f, vx + 4.5f, vy - 2.6f, vx, vy + 3.4f); g.setColour(over == f ? AMBER : AMBER.withAlpha(0.8f)); g.fillPath(v); }
     tabPaint(g);
+}
+void Case::cast(int f)
+{
+    juce::PopupMenu m; m.setLookAndFeel(&getLookAndFeel()); const int now = panel.proc.cast(f); auto item = [&](int i) { m.addItem(1 + i, castName(i), true, i == now); };
+    if (f == 0) { item(FLUTES); m.addSeparator(); } for (int i = 0; i < CHOIR; i++) item(i);
+    juce::Component::SafePointer<Case> me(this); m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(localAreaToGlobal(plate(f))), [me, f](int r) {
+        if (me == nullptr || r <= 0) return; auto *p = me->panel.proc.param(CASTLOW + f); p->beginChangeGesture(); p->setValueNotifyingHost(p->convertTo0to1((float)(r - 1))); p->endChangeGesture(); });
 }
 void Case::mouseMove(const juce::MouseEvent &e)
 {
+    { int f = -1; if (mix) for (int i = 0; i < NMIX; i++) if (portrait(i).contains(e.getPosition())) f = i; if (f != over) { over = f; repaint(0, 36, getWidth(), 150); } if (f >= 0) { setMouseCursor(juce::MouseCursor::PointingHandCursor); return; } }
     const bool t = tabThere && tab().contains(e.getPosition()); if (t != tabOver) { tabOver = t; repaint(tab().expanded(4)); } if (t || mix) { hover = -1; setMouseCursor(t ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); return; }
     const int h = who(e.getPosition()); if (h != hover) { hover = h; setMouseCursor(h >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); if (h >= 0) panel.say(instName(h), 900); } }
-void Case::mouseExit(const juce::MouseEvent &) { hover = -1; if (tabOver) { tabOver = false; repaint(tab().expanded(4)); } }
-void Case::mouseDown(const juce::MouseEvent &e) { if (tabThere && tab().contains(e.getPosition())) { mixer(!mix); return; } if (mix) return; if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(INST)); return; } if (const int i = who(e.getPosition()); i >= 0) panel.choose(i); }
+void Case::mouseExit(const juce::MouseEvent &) { hover = -1; if (over >= 0) { over = -1; repaint(0, 36, getWidth(), 150); } if (tabOver) { tabOver = false; repaint(tab().expanded(4)); } }
+void Case::mouseDown(const juce::MouseEvent &e) { if (tabThere && tab().contains(e.getPosition())) { mixer(!mix); return; } if (mix) { for (int f = 0; f < NMIX; f++) if (portrait(f).contains(e.getPosition())) { if (e.mods.isPopupMenu()) swtd::MidiLearn::showMenuFor(*this, panel.proc.param(CASTLOW + f)); else cast(f); } return; } if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(INST)); return; } if (const int i = who(e.getPosition()); i >= 0) panel.choose(i); }
 void Case::blow(float dt, float breath)
 {
     const float u = 1.0f; juce::Rectangle<int> dirty; auto box = [&](const Seed &s) { return juce::Rectangle<float>(120, 120).withCentre({ s.x + 3, s.y + 4 }).expanded(6); };
@@ -217,7 +229,7 @@ void Case::step(float dt)
     const int inst = juce::roundToInt(panel.proc.value(INST)); float all = 0; juce::RectangleList<int> dirty; const int wd = out.getWidth(), h = out.getHeight();
     for (int i = 0; i < ROWS; i++) {
         auto &r = row[i]; const float br = i < 8 ? panel.proc.breathOf(i) : 0; all = juce::jmax(all, br);
-        const bool lit = i == 8 || i == inst || (inst == CHOIR && (i == pk::alive::A_ALTO || i == pk::alive::A_BASS || i == pk::alive::A_CONTRA)) || (inst == ENSEMBLE && (i <= pk::alive::A_BASS || i == pk::alive::A_CONTRA));
+        const bool lit = i == 8 || i == inst || (inst == CHOIR && (i == pk::alive::A_ALTO || i == pk::alive::A_BASS || i == pk::alive::A_CONTRA)) || (inst == ENSEMBLE && (i == panel.proc.cast(1) || i == panel.proc.cast(2) || i == panel.proc.cast(0) || (panel.proc.cast(0) == FLUTES && (i == pk::alive::A_ALTO || i == pk::alive::A_BASS || i == pk::alive::A_CONTRA))));
         const float to = i == 8 ? 0.90f + 0.10f * juce::jmin(1.0f, all) : lit ? 1.0f + 0.10f * br : i == hover ? 0.76f : 0.44f; r.light = first || r.light < 0 ? to : r.light + (to - r.light) * juce::jmin(1.0f, dt * 7); if (std::abs(r.light - to) < 0.003f) r.light = to;
         bool wide = std::abs(r.light - r.dlight) > 0.006f || (r.light == to && r.light != r.dlight), keys = false;
         int xa = wd, xb = 0;
@@ -228,7 +240,10 @@ void Case::step(float dt)
         if (wide) { r.dlight = r.light; dirty.add({ r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0 }); }
         else if (keys) dirty.add(juce::Rectangle<int>::leftTopRightBottom(juce::jmax(r.x0, xa), r.y0, juce::jmin(r.x1, xb), r.y1));
     }
-    if (mix) for (int f = 0; f < NMIX; f++) { const float to = juce::jmin(1.0f, 1.3f * panel.proc.breathOf(rowOf(f))); float &l = heroLight[f]; const float was = l; l = l < 0 ? to : l + (to - l) * juce::jmin(1.0f, dt * (to > l ? 14.0f : 4.0f)); if (std::abs(l - to) < 0.004f) l = to; if (l != was) repaint(juce::Rectangle<int>(384, 144).withCentre({ Fader::x(f), 110 })); faders[f]->tick(dt); }
+    if (mix) for (int f = 0; f < NMIX; f++) if (const int c = panel.proc.cast(f); c != shown[f]) {
+        static const char *const FILE[CHOIR] = { "hero_solo_jpg", "hero_alto_jpg", "hero_bass_jpg", "hero_calto_jpg", "hero_deep_jpg", "hero_oboe_jpg", "hero_cor_jpg", "hero_bassoon_jpg" };
+        const int k = c == FLUTES ? (int)pk::alive::A_CONTRA : c; if (!hero[k].isValid()) hero[k] = pics::finished(pics::load(FILE[k])); shown[f] = c; repaint(portrait(f).expanded(2)); }
+    if (mix) for (int f = 0; f < NMIX; f++) { const float to = juce::jmin(1.0f, 1.3f * panel.proc.blown(f)); float &l = heroLight[f]; const float was = l; l = l < 0 ? to : l + (to - l) * juce::jmin(1.0f, dt * (to > l ? 14.0f : 4.0f)); if (std::abs(l - to) < 0.004f) l = to; if (l != was) repaint(juce::Rectangle<int>(384, 144).withCentre({ Fader::x(f), 110 })); faders[f]->tick(dt); }
     first = false; dirty.consolidate();
     for (auto &q : dirty) if (!q.isEmpty()) { draw(q); const float s = (float)getWidth() / (float)wd; repaint((q.toFloat() * s).getSmallestIntegerContainer().expanded(1)); }
     juce::ignoreUnused(h); if (!mix && (!seeds.empty() || all > 0.02f)) blow(dt, juce::jmin(1.0f, all));

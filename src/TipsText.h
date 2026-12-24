@@ -4,9 +4,9 @@
 #include "SwtdHelp.h"
 
 static const swtd::TipText kTips[] = {
-    { "DEEP FLUTES", u8"How loud the choir at the bottom is. All the way down: off." },
-    { "ALTO FLUTES", u8"How loud the middle is." },
-    { "SOLO FLUTE", u8"How loud the melody on top is. The mix is saved with the sound." },
+    { "LOW", u8"How loud the bottom is, up to G sharp below middle C. All the way down: off." },
+    { "MIDDLE", u8"How loud the middle is, from there to F sharp above middle C." },
+    { "TOP", u8"How loud the melody on top is. The mix and the players are saved with the sound." },
     { "DEEP CHOIR", u8"Contrabass, bass and alto flutes together over the whole keyboard. Made for low chords. The same button again: back to your solo instrument." },
     { "ENSEMBLE", u8"Layers over the keyboard: the low flutes of the choir at the bottom, alto flutes in the middle, a solo flute on top for the melody. Chords up there get a flute for every key. The choir alone, everywhere: DEEP CHOIR." },
     { "SAG", u8"The breath that has to build up first: off, light, medium, heavy. Every note gets its own: a little late, its own time to speak, a little below at first. A chord becomes a group of people. DEEP CHOIR is loaded with SAG and CL off." },
@@ -28,5 +28,5 @@ static const swtd::TipText kTips[] = {
     { "VIBRATO", u8"How deep it gets. The mod wheel adds more." },
     { "ROOM", u8"How much of the room you hear." },
     { "THE CASE", u8"Click an instrument to play it. Its keys follow your notes, the dandelion follows your breath." },
-    { "MIXER", u8"The ENSEMBLE from low to high, a fader for each group. It is saved with the sound." },
+    { "MIXER", u8"The ENSEMBLE from low to high, a fader for each part. Click a picture to choose who plays it. It is saved with the sound." },
 };

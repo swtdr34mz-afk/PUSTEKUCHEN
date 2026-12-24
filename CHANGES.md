@@ -1,6 +1,10 @@
 # Changes
 
 ## Unreleased
+- ENSEMBLE: choose who plays. Click a picture in the MIXER and put any of the eight instruments on the low, the middle or the top part, for example a bassoon at the bottom. The choice is saved with the sound
+- ENSEMBLE stands still in the stereo picture: every key has its fixed place, notes no longer jump from side to side. The same in POLY
+- The three faders are called LOW, MIDDLE and TOP now
+- DEEP CHOIR sounds exactly as before
 
 ## 1.4
 - The flying dandelion seeds no longer slow down the window (Windows above all): the pictures stay on the graphics card instead of being sent there again for every frame
