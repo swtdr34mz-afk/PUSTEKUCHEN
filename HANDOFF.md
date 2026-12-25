@@ -48,6 +48,9 @@
 - The room is calm: `SIDE`, `low1/low2` in `Players` (alive.h); `guard.ceil` of `top` and `deep` is 1.1, the last guard watches the sum. Tests "a melody with the room on", "six keys, all three parts".
 - HEILIGS BLECHLE has the same tape without `ease`: measured 2 %, at most 4 %, left as approved.
 
+## Timing (branch `fix/timing`, waits for the ear)
+- Reported on YouTube 25.12.2026. SAG made every key wait at random and speak slowly: INIT 111 ms, +-30. Now 70 ms, +-12. Only keys struck together wait (`since`, `together` in alive.h and engine.h); the weight is in the swell (`full`). Test "on the beat". Homepage branch `pustekuchen-timing` (words for SAG) goes with the release.
+
 ## Open
 - 1.6 released 24.12.2026. No open PR. Changes on a new branch from `main`, notes under `## Unreleased`.
 - Homepage issue #355 (seeds slowed the window, reported from Linux): fixed in 1.4, waits for the answer of the user. Belongs to the bug chat.
