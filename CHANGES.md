@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- Fixed: notes from a sequencer came late and unevenly. Every note is on the beat now and speaks faster, and the swell of SAG follows after it. Only the notes of a chord still come a moment apart
+- DEEP CHOIR sounds exactly as before
 
 ## 1.7
 - Microtuning: it plays in the scale of M1CR0 or any other MTS-ESP master in your project, every key and every sound. Held notes follow when the scale changes <!-- no-announce -->

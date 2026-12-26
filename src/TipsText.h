@@ -9,7 +9,7 @@ static const swtd::TipText kTips[] = {
     { "TOP", u8"How loud the melody on top is. The mix and the players are saved with the sound." },
     { "DEEP CHOIR", u8"Contrabass, bass and alto flutes together over the whole keyboard. Made for low chords. The same button again: back to your solo instrument." },
     { "ENSEMBLE", u8"Layers over the keyboard: the low flutes of the choir at the bottom, alto flutes in the middle, a solo flute on top for the melody. Chords up there get a flute for every key. The choir alone, everywhere: DEEP CHOIR." },
-    { "SAG", u8"The breath that has to build up first: off, light, medium, heavy. Every note gets its own: a little late, its own time to speak, a little below at first. A chord becomes a group of people. DEEP CHOIR is loaded with SAG and CL off." },
+    { "SAG", u8"The breath that has to build up first: off, light, medium, heavy. Every note is on the beat, then swells in its own time and starts a little below. In a chord the others follow a moment later, like a group of people. DEEP CHOIR is loaded with SAG and CL off." },
     { "CL", u8"Clean up. Keeps low chords clear: only the lowest note keeps its full weight, the ones above it make room." },
     { "THE DISPLAY", u8"The sound's name. Click it for the whole list. While you turn a knob it shows the value." },
     { "SAVE", u8"Type a name, press Enter: the sound is yours and stays through every update." },
