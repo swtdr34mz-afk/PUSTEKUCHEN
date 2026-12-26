@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.8
 - Fixed: notes from a sequencer came late and unevenly. Every note is on the beat now and speaks faster, and the swell of SAG follows after it. Only the notes of a chord still come a moment apart
 - DEEP CHOIR sounds exactly as before
 
