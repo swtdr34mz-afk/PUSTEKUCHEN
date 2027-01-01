@@ -59,3 +59,7 @@
 - Not checked by hand: a real MPE keyboard, a DAW, Mac.
 
 - MTS-ESP (24.12.2026): `swtd::Tuning tuning` in the processor, the engines read `tuned[key]` in semitones all the time. Check: target `TuningTest` (`-DSWTD_STANDARD=ON`, needs /usr/local/lib/libMTS.so, see build.yml). Not checked by hand: M1CR0 and this plugin together in a DAW.
+
+## BREATH (January 2027)
+- What blows: AUTO (as before, same sound), aftertouch, or one CC alone from silence to full, with Learn. Shared code: `common/SwtdBreath.h`, test `common/tools/breath_test.h`. Kept with the project (property `breath`), not a parameter, not part of a sound.
+- The switch stands in the line along the foot of the panel. The choir (`dsp/engine.h`) gets it as `expr` with `dyn` .8, its softness near zero as `hush`.

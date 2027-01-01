@@ -302,7 +302,18 @@ void Fader::paint(juce::Graphics &g)
     if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(juce::Rectangle<float>(48 - 27, at() - 38, 54, 76), 6, 2); }
 }
 
-Panel::Panel(PustekuchenProcessor &p) : proc(p), window(*this)
+Breath::Breath(Panel &p) : swtd::BreathKey(p.proc.blower, "WHAT BLOWS THE WOODWINDS"), panel(p) {}
+void Breath::draw(juce::Graphics &g, const juce::String &says, float level, bool over)
+{
+    const auto f = juce::Font(juce::FontOptions(panel.face)).withHeight(17); const auto wide = f.withExtraKerningFactor(0.20f), close = f.withExtraKerningFactor(0.08f);
+    const float a = juce::GlyphArrangement::getStringWidth(wide, "BREATH"), b = juce::GlyphArrangement::getStringWidth(close, says), gap = 8, edge = 22, y = 16, x = ((float)getWidth() - a - gap - b) * 0.5f, x1 = x + a + gap + b;
+    /* the line along the foot of the panel stops for the words, as the ones at the top do: what lies just above it lies over it there */
+    if (const auto &back = panel.look().back; back.isValid()) { const double k = (double)back.getWidth() / Panel::W; const int l = (int)(x - edge), w = (int)(x1 + edge) - l, sx = juce::roundToInt((getX() + l) * k), sy = juce::roundToInt((getY() + y - 17) * k); g.drawImage(back, l, (int)y - 5, w, 10, sx, sy, juce::roundToInt(w * k), juce::jmax(1, juce::roundToInt(10 * k))); }
+    auto lit = [&](juce::Rectangle<float> r, juce::Justification j) { for (int i = 0; i < 8; i++) { const float q = (float)i * juce::MathConstants<float>::pi / 4; g.setColour(AMBER.withAlpha(0.055f)); g.drawText(says, r.translated(2.2f * std::cos(q), 2.2f * std::sin(q)), j, false); } g.setColour(over ? INK.brighter(0.2f) : INK); g.drawText(says, r, j, false); };
+    g.setFont(wide); g.setColour(Colour(0xffb9b4ab).withAlpha(over ? 1.0f : 0.92f)); g.drawText("BREATH", juce::Rectangle<float>(x, y - 12, a + 4, 24), juce::Justification::centredLeft, false); g.setFont(close); lit({ x + a + gap, y - 12, b + 6, 24 }, juce::Justification::centredLeft);
+    if (level >= 0) for (const bool left : { true, false }) thread(g, { left ? x - edge - 156 : x1 + edge + 6, y - 1, 150, 2 }, level, juce::Colours::transparentBlack, AMBER, INK, left);      /* and then it is the breath that lights it, away from the words */
+}
+Panel::Panel(PustekuchenProcessor &p) : proc(p), window(*this), blows(*this)
 {
     setSize(W, H); setOpaque(true);
     { const auto m = pics::data("BarlowSemiBold_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
@@ -313,6 +324,7 @@ Panel::Panel(PustekuchenProcessor &p) : proc(p), window(*this)
     pearl(SAG, 0, { 536, 661 }, { 506, 629, 90, 64 }); pearl(CLEAN, 1, { 921, 661 }, { 868, 629, 84, 64 });
     for (int i = 0; i < 11; i++) { auto *c = controls.add(new Control(*this, rowK[i])); c->setBounds(col(i + 1) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(c); }
     help.withManual(kManual, "PUSTEKUCHEN"); help.setBounds(244, 647, 28, 28); addAndMakeVisible(help); kofi.setBounds(280, 647, 28, 28); addAndMakeVisible(kofi);
+    blows.setBounds(W / 2 - 340, 925, 680, 32); addAndMakeVisible(blows);
     tag = pics::load("swtdr34mztag_png"); caps = pics::finished(pics::load("caps_png"));
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17130a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
@@ -427,7 +439,7 @@ void Help::paint(juce::Graphics &g)
 void Panel::tick(float dt)
 {
     if (const int i = juce::roundToInt(proc.value(INST)); i < CHOIR) lastSolo = i;
-    window.step(dt); for (auto *k : pearls) k->tick(dt);
+    window.step(dt); blows.tick(); for (auto *k : pearls) k->tick(dt);
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c->param == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
@@ -447,6 +459,7 @@ PustekuchenEditor::PustekuchenEditor(PustekuchenProcessor &p) : AudioProcessorEd
         swtd::Found f; if (auto *k = dynamic_cast<pk_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<pk_ui::Pearl *>(&c)) f.label = b->param == CLEAN ? juce::String("CL") : b->param == MPE || b->param == SAG ? juce::String(DEF[b->param].name) : shownAs(b->param, (float)b->value);
         else if (&c == &panel.window) f.label = juce::roundToInt(proc.value(INST)) == ENSEMBLE && (panel.window.mixing() || Case::tab().contains(at)) ? "MIXER" : "THE CASE";
+        else if (&c == &panel.blows) f.label = "BREATH";
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);

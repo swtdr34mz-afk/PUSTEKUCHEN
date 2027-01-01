@@ -6,6 +6,7 @@
 #include "alive.h"
 #include "tape.h"
 #include "SwtdMidiLearn.h"
+#include "SwtdBreath.h"
 #include "SwtdTuning.h"
 
 namespace pkp {
@@ -80,6 +81,7 @@ public:
     float passed() const { return juce::jmin(solo.guard.g, group.guard.g, juce::jmin(top.guard.g, choir.guard.g, deep.guard.g)) * guard.g; }      /* what the guards let through, 1: everything */
     double uiScale = 0.0;
     std::atomic<int> program { 0 }, soundInst { pk::alive::A_BASS };      /* the loaded sound, and the instrument it was made with */
+    swtd::Breath blower;      /* what blows: velocity and everything on top, or one chosen controller */
     juce::AudioProcessorValueTreeState apvts;
 private:
     swtd::Tuning tuning;                                                /* M1CR0 or another MTS-ESP master sets the scale */

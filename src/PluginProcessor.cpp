@@ -54,13 +54,14 @@ void PustekuchenProcessor::controls()
     const float full = juce::Decibels::decibelsToGain(-8.f * juce::jmax(0.f, solo.s.room - .3f));      /* (much room is also much louder) */
     solo.s.volume = instNow == ENSEMBLE ? .272f : .30f * full; group.s.volume = instNow == ENSEMBLE ? .179f : .16f * full; top.s.volume = .221f; deep.s.volume = .115f; choir.s.volume = instNow == ENSEMBLE ? .255f : .33f;
     join(); tape.set(value(TAPE)); for (int i = 0; i < NMIX; i++) { const float x = value(MIXDEEP + i); mixTo[i] = instNow != ENSEMBLE ? 1.f : x < -29.5f ? 0.f : juce::Decibels::decibelsToGain(x); peak[i] *= std::exp(-32.f / (.18f * (float)getSampleRate())); }
-    const float target = juce::jlimit(0.f, 1.f, cc2 * cc11); g(exprNow, target);
-    for (auto *q : { &solo, &group, &top, &deep }) { auto &s = q->s; g(s.air, value(AIR)); g(s.life, value(LIFE)); g(s.vib, juce::jmin(1.2f, value(VIB) + wheel * .7f)); g(s.vibHz, value(RATE)); s.slide = value(SLIDE); s.inhale = value(INHALE); s.sag = value(SAG) / 3.f; s.cleanUp = value(CLEAN) > .5f ? 1.f : 0.f; g(s.warm, value(WARM)); g(s.room, value(ROOM)); g(s.size, value(SIZE)); q->expr = exprNow; q->push = press1; q->mpe = value(MPE) > .5f; }
+    blower.step(); const float turned = blower.wheel() ? 0.f : wheel;      /* (the mod wheel blows: it does nothing else then) */
+    g(exprNow, blower.chosen() ? 1.f : juce::jlimit(0.f, 1.f, cc2 * cc11)); const float blow = blower.blown(), hush = swtd::Breath::fade(blow); const bool alone = blower.touch() || blow >= 0;      /* alone: one controller says how hard, the velocity does not */
+    for (auto *q : { &solo, &group, &top, &deep }) { auto &s = q->s; g(s.air, value(AIR)); g(s.life, value(LIFE)); g(s.vib, juce::jmin(1.2f, value(VIB) + turned * .7f)); g(s.vibHz, value(RATE)); s.slide = value(SLIDE); s.inhale = value(INHALE); s.sag = value(SAG) / 3.f; s.cleanUp = value(CLEAN) > .5f ? 1.f : 0.f; g(s.warm, value(WARM)); g(s.room, value(ROOM)); g(s.size, value(SIZE)); q->expr = exprNow; q->blown = blow; q->hush = hush; q->touchOnly = blower.touch(); q->push = press1; q->mpe = value(MPE) > .5f; }
     /* the choir breathes together, slowly; pressure or a breath controller takes over */
     swell += 32.f / (float)getSampleRate() / 4.6f; if (swell >= 1) swell -= 1; bool any = false; for (auto &p : choir.v) any |= p.on; if (!any) swell = 0;
-    const float wave = .66f + .34f * (.5f - .5f * std::cos(pk::TAU * swell)); auto blown = [&](float q) { return juce::jlimit(.05f, 1.35f, exprNow * (wave + (1.3f - wave) * q)); }; choir.expr = blown(press1);
+    const float wave = .66f + .34f * (.5f - .5f * std::cos(pk::TAU * swell)); auto blown = [&](float q) { if (alone) return 1.3f * (blow >= 0 ? blow : swtd::Breath::pressed(q)); return juce::jlimit(.05f, 1.35f, exprNow * (wave + (1.3f - wave) * q)); }; choir.expr = blown(press1);
     const bool fingers = value(MPE) > .5f; choir.bendAll = solo.bendAll; for (int n = 0; n < 17; n++) { choir.blown[n] = blown(fingers ? juce::jmax(press1, solo.press[n]) : press1); choir.bend[n] = fingers ? solo.bend[n] : 0.f; }
-    auto &c = choir.s; c.sag = value(SAG) / 3.f; c.cleanUp = value(CLEAN) > .5f ? 1.f : 0.f; g(c.air, value(AIR)); g(c.life, value(LIFE)); g(c.vib, juce::jmin(1.f, value(VIB) + wheel * .5f)); g(c.vibHz, value(RATE)); g(c.warm, value(WARM)); g(c.room, value(ROOM)); g(c.size, value(SIZE));
+    auto &c = choir.s; c.dyn = alone ? .8f : -1.f; choir.hush = hush; c.sag = value(SAG) / 3.f; c.cleanUp = value(CLEAN) > .5f ? 1.f : 0.f; g(c.air, value(AIR)); g(c.life, value(LIFE)); g(c.vib, juce::jmin(1.f, value(VIB) + turned * .5f)); g(c.vibHz, value(RATE)); g(c.warm, value(WARM)); g(c.room, value(ROOM)); g(c.size, value(SIZE));
 }
 /* the ensemble's top: one line stays one bound flute; keys that are held beside it get flutes of their own, so chords are whole */
 void PustekuchenProcessor::join()
@@ -143,7 +144,7 @@ void PustekuchenProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Mid
         if (buf.getNumChannels() >= 2) { buf.copyFrom(0, from, L.data(), c); buf.copyFrom(1, from, R.data(), c); } else if (buf.getNumChannels() == 1) for (int i = 0; i < c; i++) buf.setSample(0, from + i, .5f * (L[(size_t)i] + R[(size_t)i]));
         from += c; } };
     choose(); int pos = 0;
-    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
+    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); const bool blew = blower.take(m); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1) && !blew) handle(m); }
     if (pos < n) out(pos, n);
     for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
     float e[8] {}; int note[8]; uint32_t age[8] {}; std::fill(std::begin(note), std::end(note), -1);
@@ -163,12 +164,12 @@ void PustekuchenProcessor::setCurrentProgram(int i)
 }
 void PustekuchenProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("soundInst", soundInst.load(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("soundInst", soundInst.load(), nullptr); blower.save(st); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void PustekuchenProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); soundInst = juce::jlimit(0, NINSTR - 1, (int)t.getProperty("soundInst", (int)DEF[INST].def)); midiLearn.load(t, *this);
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); soundInst = juce::jlimit(0, NINSTR - 1, (int)t.getProperty("soundInst", (int)DEF[INST].def)); blower.load(t); midiLearn.load(t, *this);
         for (int i = 0; i < NPARAM; i++) if (addedLater(i) && !t.getChildWithProperty("id", DEF[i].id).isValid()) { juce::ValueTree q("PARAM"); q.setProperty("id", DEF[i].id, nullptr); q.setProperty("value", 0.0f, nullptr); t.appendChild(q, nullptr); }      /* a project from before stays as it was */
         apvts.replaceState(t); }
 }

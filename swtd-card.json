@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "PUSTEKUCHEN",
+  "shelf": "INSTR",
+  "kind": "wind",
+  "tile": { "code": "PSTK", "name": "PUSTE KUCHEN", "body": "#14211d", "accent": "#ffcf5c" },
+  "pitch": "mpe",
+  "tip": {
+    "roles": ["pad", "lead"],
+    "genres": ["weird"],
+    "text": "PUSTEKUCHEN is a whole case of woodwinds. Start with the bass flute and bind two notes."
+  }
+}

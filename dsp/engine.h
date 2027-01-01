@@ -23,7 +23,7 @@ struct Player {
     float heavy = 0, held = 0, owe = 0, rise = 0, under = 0, cut = -1, low = 0; bool hold = false, leave = false;      /* SAG and CLEAN UP, as in alive.h; hold: it has not begun yet */
 };
 struct Engine {
-    Settings s; Player v[NV]; Reverb rev; float sr = 48000; uint32_t clock = 0; float expr = 1; float blown[17], bend[17]{}, bendAll = 0; const float *tuned = nullptr; /* the scale of the session (MTS-ESP), semitones for each key; breath and bend of each finger (MPE channels 2-16) */ int still = 0; bool clean = false;
+    Settings s; Player v[NV]; Reverb rev; float sr = 48000; uint32_t clock = 0; float expr = 1, hush = 1; float blown[17], bend[17]{}, bendAll = 0; const float *tuned = nullptr; /* the scale of the session (MTS-ESP), semitones for each key; breath and bend of each finger (MPE channels 2-16) */ int still = 0; bool clean = false;
     int c = 0; float dL[96]{}, dR[96]{}, h[47]; int dw = 0; Guard guard; int lowest = 999; Rng dice; float turn = .37f, since = 9;      /* seconds after the last key, to know a chord from a line */
     float next() { turn += .618034f + .08f * dice.bi(); turn -= std::floor(turn); return turn; } float roll() { return .5f + .5f * dice.bi(); }
     void prepare(float rate) {
@@ -82,7 +82,7 @@ struct Engine {
         p.w.g[K_AIR] *= .25f + 1.5f * s.air; p.w.g[K_TURB] *= .4f + 1.2f * s.air;
         /* played softly the tone turns round and dark, not just quieter */
         { float hz1 = std::max(1.6f * f, (9500 - 6000 * s.warm) * (.16f + .84f * d * d)); if (reed) hz1 = std::max(hz1, 2600.f); p.wa += (Wind::a1p(hz1, sr * 2) - p.wa) * (first ? 1 : .1f); }
-        p.lvl = .17f / std::max(.02f, loud(p.inst, key)) * (.22f + .78f * d) * (1 + .10f * vb) * (p.gate ? 1 : 1);
+        p.lvl = .17f / std::max(.02f, loud(p.inst, key)) * (.22f + .78f * d) * (1 + .10f * vb) * (p.gate ? 1 : 1) * hush;
         if (!p.gate && p.tRel > .5f + 60 / f) { p.on = false; }
     }
     void render(float *L, float *R, int n) {

@@ -81,7 +81,9 @@ struct Players {
         for (int k = 0; k < K; ++k) { p.pk[k] = q.bi() * std::min(2.2f, .35f * k); if (!bound) { { float h = height(p.in, (float)p.key + p.tune0), lowS = std::min(5.2f, 1 + 1.35f * k), hiS = std::min(3.f, 1.6f + .3f * k); p.slope[k] = k == 0 ? 1 : (p.in < A_OBOE ? lowS + (hiS - lowS) * clampf(h * 2.6f, 0, 1) : std::min(3.2f, 1.1f + .28f * k)) + p.r.bi() * .9f; } p.lag[k] = p.r.bi() * .09f; } }
     }
     /* how hard it is blown right now: the key's velocity, the breath (expr), and pressure on the key on top */
-    float blow(int ch, float vel) const { float v = clampf(vel * expr, 0, 1), q = std::max(push, mpe && ch > 1 ? press[ch] : 0.f); return v + (1.02f - v) * q * .85f > 1 ? 1.f : v + (1.02f - v) * q * .85f; }
+    /* BREATH (common/SwtdBreath.h), what one chosen controller says. blown 0..1: it alone is how hard (the key's velocity no longer counts), hush: near zero it fades into silence; touchOnly: pressure on the key alone */
+    float blown = -1, hush = 1; bool touchOnly = false;
+    float blow(int ch, float vel) const { if (blown >= 0) return blown; if (touchOnly) return .22f + .78f * clampf(std::max(push, mpe && ch > 1 ? press[ch] : 0.f), 0, 1); float v = clampf(vel * expr, 0, 1), q = std::max(push, mpe && ch > 1 ? press[ch] : 0.f); return v + (1.02f - v) * q * .85f > 1 ? 1.f : v + (1.02f - v) * q * .85f; }
     float bent(int ch) const { return bendAll + (mpe && ch > 1 ? bend[ch] : 0.f); }
     void allOff() { for (auto &p : v) p.gate = false; }
     static float way(const Solo &p) { return p.sliding ? slidePath(p.glide, p.leapN) : smooth(p.glide); }
@@ -127,7 +129,7 @@ struct Players {
         float want = blow(p.ch, p.vel) * full(p); if (mpe && p.ch > 1 && p.sliding) p.hand = press[p.ch]; if (std::fabs(want - p.curDyn) > .015f) { p.curDyn += clampf(want - p.curDyn, -.04f, .04f); Sheet o; sheet(p.in, (float)p.key + p.tune0, p.curDyn, o); std::memcpy(p.to.lv, o.lv, sizeof o.lv); std::memcpy(p.to.air, o.air, sizeof o.air); }
         /* loudness of this moment in dB around the note */
         float body = (reed ? 1.35f : 1.7f) * sv * vb + life * (.55f * p.slow + .10f * p.mid) - 5.f * p.dip * (p.x < 1 ? 1 : .4f) - 1.2f * (1 - std::exp(-p.t / .5f)) * .5f;
-        float base = -20 + 19 * p.curDyn, m = smooth(p.x), e = p.env; float nyq = std::min(15000.f, sr * .42f);
+        float base = -20 + 19 * p.curDyn + (hush < 1 ? 20 * std::log10(std::max(1e-5f, hush)) : 0.f), m = smooth(p.x), e = p.env; float nyq = std::min(15000.f, sr * .42f);
         const float hzNow = p.fFrom * std::pow(p.f / p.fFrom, way(p));
         for (int k = 0; k < K; ++k) {
             p.w1[k] += p.r.bi() * .19f - p.w1[k] * dt * 9; p.w2[k] += p.r.bi() * .42f - p.w2[k] * dt * 55;     /* two walks of its own */
@@ -175,7 +177,7 @@ struct Players {
         { float w0 = p.in == A_CONTRA ? .35f : p.in == A_CALTO ? .38f : p.in == A_BASS ? .42f : .60f; p.bz += w0 * (q - p.bz); p.breathIn += w0 * (p.bz - p.breathIn); q = p.breathIn; }
         q *= 1 + p.pulse * c1; float back = p.tube.read(std::max(2.f, 1 / std::max(p.inc, 1e-5f) - 1)); p.tl += .45f * (back - p.tl); float in = q + .72f * p.tl; p.tube.push(in); q = .55f * q + .42f * in;
         /* pads closing */
-        p.thump *= .9988f; p.thv += (p.thump * n * .02f - p.thz * .0011f - p.thv * .02f); p.thz += p.thv; 
+        p.thump *= .9988f; p.thv += (p.thump * n * .02f * hush - p.thz * .0011f - p.thv * .02f); p.thz += p.thv; 
         return o * 1.414f + q + p.thz * .02f * p.vel; }
     float low1 = 0, low2 = 0;      /* the room behind them is wide in its shimmer, its deep part stays in the middle */
     static constexpr float SIDE = .25f;      /* the near walls colour the tone, they must not throw it from side to side. Both sides added are the same as ever */

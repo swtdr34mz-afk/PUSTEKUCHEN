@@ -2,6 +2,7 @@
 #include "../src/PluginEditor.h"
 #include "../src/UserPresets.h"
 #include "../src/TipsText.h"
+#include "tools/breath_test.h"      /* (common/tools) */
 #include <iostream>
 int main(int argc, char **argv)
 {
@@ -103,6 +104,9 @@ int main(int argc, char **argv)
       p.setCurrentProgram(1); chord("DEEP CHOIR", 38); p.setCurrentProgram(2); chord("ENSEMBLE", 48); p.setCurrentProgram(0); }
     { p.setCurrentProgram(1); juce::MemoryBlock b; p.getStateInformation(b); p.setCurrentProgram(0); p.setStateInformation(b.getData(), (int)b.getSize()); ok(p.program == 1 && juce::roundToInt(p.value(pkp::INST)) == pkp::CHOIR, "the state comes back"); p.setCurrentProgram(0); }
     /* ---- the picture */
+    for (int in : { (int)pk::alive::A_FLUTE, (int)pk::alive::A_BASS, (int)pk::alive::A_CONTRA, (int)pk::alive::A_OBOE, (int)pkp::CHOIR, (int)pkp::ENSEMBLE }) for (int poly = 0; poly < (in < pkp::CHOIR ? 2 : 1); poly++) { const int key = in == pk::alive::A_CONTRA ? 43 : in == pk::alive::A_BASS ? 55 : 67;
+        swtd::breathTest(p, ok, key, [&] { p.setCurrentProgram(0); set(pkp::INST, (float)in); set(pkp::MODE, (float)poly); set(pkp::VIB, 0); set(pkp::LIFE, 0); set(pkp::ROOM, 0); set(pkp::SAG, 0); }, juce::String(pkp::instName(in)) + (poly ? " POLY, " : ", "), in == pk::alive::A_FLUTE && !poly); }
+    p.setCurrentProgram(0);
     { welcome::stateFile("PUSTEKUCHEN").deleteFile(); std::unique_ptr<juce::AudioProcessorEditor> w(p.createEditor()); auto &we = dynamic_cast<PustekuchenEditor &>(*w); w->setSize(1200, 768); we.sharp(); ok(we.welcomeCard() != nullptr, "the first start shows the welcome card");
       juce::Image im = w->createComponentSnapshot(w->getLocalBounds()); juce::File f(juce::File::getCurrentWorkingDirectory().getChildFile(argc > 1 ? argv[1] : "shots").getChildFile("welcome.png")); f.getParentDirectory().createDirectory(); f.deleteFile(); juce::FileOutputStream o(f); juce::PNGImageFormat().writeImageToStream(im, o); welcome::seen("PUSTEKUCHEN"); }
     std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditor()); ok(dynamic_cast<PustekuchenEditor &>(*e).welcomeCard() == nullptr, "and only once"); p.uiScale = 0; auto &ed = dynamic_cast<PustekuchenEditor &>(*e); auto &pa = ed.panel; ok(e->getWidth() <= 1500, "the first window is not larger than 100 %");
@@ -137,6 +141,7 @@ int main(int argc, char **argv)
           const auto m = pa.getTransform(); ok(ed.zoom.zoomedSection() == i && m.mat00 > 1.7f, "it comes closer: " + juce::String(m.mat00, 2)); ok(e->getLocalBounds().toFloat().expanded(1).contains(sec[(size_t)i].area.transformedBy(m)), "all of it is in the window"); shot("zoom" + juce::String(i)); }
       ok(found == 11, "every knob belongs to a section"); ed.zoom.zoomTo(-1); ed.sharp(); play({}, 1.5); ok(std::abs(pa.getTransform().mat00 - 1.0f) < .001f, "and back"); shot("back"); }
     for (int w : { 750, 2250 }) { e->setSize(w, w * 960 / 1500); ed.sharp(); play({}, .1); shot("w" + juce::String(w)); }
+    e->setSize(1500, 960); ed.sharp(); swtd::breathWindow(*e, pa, pa.blows, p, ok, [&] { pa.tick(.033f); }, dir);
     e.reset();
     std::cout << (bad ? "FAILED " : "all fine ") << bad << "\n"; return bad ? 1 : 0;
 }

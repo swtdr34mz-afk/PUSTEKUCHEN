@@ -29,4 +29,5 @@ static const swtd::TipText kTips[] = {
     { "ROOM", u8"How much of the room you hear." },
     { "THE CASE", u8"Click an instrument to play it. Its keys follow your notes, the dandelion follows your breath." },
     { "MIXER", u8"The ENSEMBLE from low to high, a fader for each part. Click a picture to choose who plays it. It is saved with the sound." },
+    { "BREATH", u8"What blows the instruments. AUTO: how hard you play, with aftertouch, CC 2 and CC 11 on top. Or choose one: aftertouch, mod wheel, CC 2, CC 11, or Learn any other. Then it alone shapes tone and loudness, and a CC at zero is silence." },
 };
