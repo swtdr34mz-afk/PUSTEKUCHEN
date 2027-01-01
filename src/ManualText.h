@@ -60,7 +60,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "SAVE", "In the display: type a name, press Enter. The same name again: the loaded sound is replaced." },
     { 'R', "Show it", "Post your best sound in the preset channel on Discord." },
     { 'H', "Extras", "" },
-    { 'R', "Blow harder", "Key pressure swells the tone. A breath controller (CC 2) or expression (CC 11) works too." },
+    { 'R', "Blow harder", "Key pressure swells the tone. BREATH at the foot of the panel: click it and choose what blows, aftertouch, mod wheel, breath controller (CC 2), CC 11, or Learn any other. Then it alone decides, from silence to full. AUTO: velocity, with pressure, CC 2 and CC 11 on top." },
     { 'R', "MTS-ESP", "Plays in the scale of M1CR0 or any other MTS-ESP master in your project. Nothing to switch on, held notes follow." },
     { 'R', "MIDI Learn", "Right-click any control, pick MIDI Learn, move a knob on your controller." },
     { 'R', "Your sounds", "Click the display for \"Save as\", \"Delete\" and \"Open the folder\". Files can be shared: put a friend's into the same folder." },

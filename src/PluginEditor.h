@@ -83,6 +83,14 @@ private:
     Panel &panel; Row row[ROWS]; pics::Rgb state[3]; std::vector<uint8_t> a, b, w; juce::Image out, seedPic[12], seedShade[12]; std::vector<Seed> seeds; float slow = 1.0f / 60;
     struct Tile { juce::Rectangle<int> r; juce::Image im; }; std::vector<Tile> tiles;      /* `out` in pieces, so only what changed goes to the graphics card */ float due = 0; int hover = -1; bool first = true; juce::Random rnd { 7 };
 };
+class Breath : public swtd::BreathKey      /* what blows the instruments: its name in the line along the foot of the panel, which lights up as far as the breath that comes in */
+{
+public:
+    explicit Breath(Panel &);
+private:
+    void draw(juce::Graphics &, const juce::String &says, float level, bool over) override;
+    Panel &panel;
+};
 class Help : public swtd::HelpButton
 {
 public:
@@ -108,6 +116,7 @@ public:
     PustekuchenProcessor &proc;
     juce::OwnedArray<Control> controls; juce::OwnedArray<Pearl> pearls;
     Case window;
+    Breath blows;
     swtd::KofiButton kofi; Help help { "pustekuchen" };
     struct Look { juce::Image back; std::vector<juce::Image> knob; int knobSize = 0; double px = 0; };      /* the front, made for one size */
     const Look &look() const { return zoomed && closer.px > 0 ? closer : plain; }
