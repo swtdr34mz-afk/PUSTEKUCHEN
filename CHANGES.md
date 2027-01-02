@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 2.1
 - Windows: the window needs less processor while knobs move <!-- no-announce -->
 
 ## 2.0
