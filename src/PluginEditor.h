@@ -3,6 +3,7 @@
 /* The open case: eight woodwinds on velvet whose keys follow the notes, a dandelion clock that loses its seeds to the
  * breath, below them the front. All parts are rendered 3D models (tools/design), this code only moves and lights them. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -145,5 +146,6 @@ private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
     PustekuchenProcessor &proc; bool ready = false; double nearBefore = 0;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PustekuchenEditor)
 };
